@@ -37,7 +37,7 @@ export default async function SummaryPage() {
         <p className="mt-1 text-3xl font-bold text-slate-900">₹{gpayTotal.toLocaleString("en-IN")}</p>
       </Card>
 
-      <Card className="text-center bg-slate-900">
+      <Card className="text-center !bg-slate-900">
         <p className="text-sm font-medium text-slate-300">Total</p>
         <p className="mt-1 text-3xl font-bold text-white">₹{(cashTotal + gpayTotal).toLocaleString("en-IN")}</p>
       </Card>
