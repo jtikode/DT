@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  COLLECTOR
+}
+
+enum PaymentType {
+  CASH
+  GPAY
+}
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  name         String
+  role         Role
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  paymentEntries PaymentEntry[]
+  importBatches  ImportBatch[]
+
+  @@index([role])
+}
+
+model Clinic {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  entries PaymentEntry[]
+}
+
+// Imported roster (phone -> name) that only powers the collector's
+// autocomplete assist. No FK from PaymentEntry — patientRef stays free text
+// since a bill number is an equally valid entry.
+model Patient {
+  id            String   @id @default(cuid())
+  phone         String   @unique
+  name          String
+  uploadBatchId String
+  importedAt    DateTime @default(now())
+
+  @@index([phone])
+}
+
+// No updatedAt/soft-delete field: the "instant lock" is enforced by never
+// exposing a collector-facing update/delete action, not by a schema flag.
+model PaymentEntry {
+  id            String      @id @default(cuid())
+  clinicId      String
+  patientRef    String
+  paymentType   PaymentType
+  amount        Decimal
+  collectedById String
+  createdAt     DateTime    @default(now())
+
+  clinic      Clinic @relation(fields: [clinicId], references: [id])
+  collectedBy User   @relation(fields: [collectedById], references: [id])
+
+  @@index([clinicId, createdAt])
+  @@index([createdAt])
+  @@index([collectedById])
+}
+
+model ImportBatch {
+  id           String   @id @default(cuid())
+  importType   String
+  fileName     String
+  rowCount     Int
+  uploadedById String
+  createdAt    DateTime @default(now())
+
+  uploadedBy User @relation(fields: [uploadedById], references: [id])
+}
