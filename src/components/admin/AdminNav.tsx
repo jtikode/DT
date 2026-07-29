@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/admin/entries", label: "Entries" },
   { href: "/admin/patients", label: "Patients Import" },
   { href: "/admin/clinics", label: "Clinics" },
+  { href: "/admin/doctors", label: "Doctors" },
   { href: "/admin/employees", label: "Employees" },
 ];
 

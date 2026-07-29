@@ -6,6 +6,9 @@ export interface SessionData {
   userId?: string;
   role?: Role;
   name?: string;
+  // Only set for CLINIC_OWNER — every query that role runs is scoped to
+  // this clinic, server-side, never trusting a client-supplied clinicId.
+  clinicId?: string;
 }
 
 const sessionOptions = {

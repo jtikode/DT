@@ -9,6 +9,7 @@ datasource db {
 
 enum Role {
   ADMIN
+  CLINIC_OWNER
   COLLECTOR
 }
 
@@ -23,9 +24,13 @@ model User {
   passwordHash String
   name         String
   role         Role
+  // Only set for CLINIC_OWNER — scopes every query that role can run to this
+  // one clinic. Unused for ADMIN/COLLECTOR.
+  clinicId     String?
   active       Boolean  @default(true)
   createdAt    DateTime @default(now())
 
+  clinic         Clinic?        @relation(fields: [clinicId], references: [id])
   paymentEntries PaymentEntry[]
   importBatches  ImportBatch[]
 
@@ -38,12 +43,28 @@ model Clinic {
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
 
+  owners  User[]
+  doctors Doctor[]
   entries PaymentEntry[]
 }
 
+// A clinic can have multiple doctors; the collector picks one per entry.
+model Doctor {
+  id        String   @id @default(cuid())
+  clinicId  String
+  name      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  clinic  Clinic         @relation(fields: [clinicId], references: [id])
+  entries PaymentEntry[]
+
+  @@unique([clinicId, name])
+  @@index([clinicId])
+}
+
 // Imported roster (phone -> name) that only powers the collector's
-// autocomplete assist. No FK from PaymentEntry — patientRef stays free text
-// since a bill number is an equally valid entry.
+// autocomplete assist when filling in patientName.
 model Patient {
   id            String   @id @default(cuid())
   phone         String   @unique
@@ -54,21 +75,33 @@ model Patient {
   @@index([phone])
 }
 
-// No updatedAt/soft-delete field: the "instant lock" is enforced by never
-// exposing a collector-facing update/delete action, not by a schema flag.
+// No delete action exists for this model at all (collector or admin) — a
+// mistaken entry is corrected by submitting a second entry with a negated
+// amount, which nets out in every sum/total and is flagged in the UI by its
+// negative sign. This keeps a full, honest audit trail instead of erasing
+// history.
 model PaymentEntry {
   id            String      @id @default(cuid())
   clinicId      String
-  patientRef    String
+  doctorId      String
+  patientName   String
+  phone         String?
   paymentType   PaymentType
+  // Selected procedure tags (Consultation, Dressing, Surgery, ...). Postgres
+  // native array — no join table needed for a small fixed tag set.
+  procedures    String[]
+  // Can be negative — a correction entry reversing an earlier mistake.
   amount        Decimal
+  remark        String?
   collectedById String
   createdAt     DateTime    @default(now())
 
   clinic      Clinic @relation(fields: [clinicId], references: [id])
+  doctor      Doctor @relation(fields: [doctorId], references: [id])
   collectedBy User   @relation(fields: [collectedById], references: [id])
 
   @@index([clinicId, createdAt])
+  @@index([doctorId])
   @@index([createdAt])
   @@index([collectedById])
 }

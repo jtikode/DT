@@ -5,6 +5,7 @@ import type { Role } from "@/generated/prisma/client";
 export const ROLE_HOME: Record<Role, string> = {
   COLLECTOR: "/entry",
   ADMIN: "/admin/dashboard",
+  CLINIC_OWNER: "/owner/dashboard",
 };
 
 /** For use inside Server Actions: throws instead of redirecting. */

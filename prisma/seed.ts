@@ -9,9 +9,15 @@ const db = new PrismaClient({ adapter });
 async function seedClinics() {
   const clinicNames = ["Clinic 1", "Clinic 2", "Clinic 3", "Clinic 4"];
   for (const name of clinicNames) {
-    await db.clinic.upsert({ where: { name }, update: {}, create: { name } });
+    const clinic = await db.clinic.upsert({ where: { name }, update: {}, create: { name } });
+    await db.doctor.upsert({
+      where: { clinicId_name: { clinicId: clinic.id, name: "Doctor 1" } },
+      update: {},
+      create: { clinicId: clinic.id, name: "Doctor 1" },
+    });
   }
-  console.log(`Seeded clinics: ${clinicNames.join(", ")} (rename these from Admin → Clinics).`);
+  console.log(`Seeded clinics: ${clinicNames.join(", ")} (rename from Admin → Clinics).`);
+  console.log(`Seeded one placeholder doctor per clinic (rename/add more from Admin → Doctors).`);
 }
 
 async function seedUsers() {

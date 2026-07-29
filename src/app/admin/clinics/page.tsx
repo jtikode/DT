@@ -1,7 +1,8 @@
 import { db } from "@/lib/db";
 import { Card } from "@/components/ui/Card";
 import { ClinicForm } from "@/components/admin/ClinicForm";
-import { toggleClinicActive } from "@/actions/adminActions";
+import { RenameInline } from "@/components/admin/RenameInline";
+import { toggleClinicActive, renameClinic } from "@/actions/adminActions";
 
 export default async function AdminClinicsPage() {
   const clinics = await db.clinic.findMany({ orderBy: { name: "asc" } });
@@ -15,11 +16,12 @@ export default async function AdminClinicsPage() {
 
       <Card className="overflow-x-auto">
         <h2 className="mb-4 text-lg font-bold text-slate-900">All clinics</h2>
-        <table className="w-full min-w-[400px] text-left text-sm">
+        <table className="w-full min-w-[500px] text-left text-sm">
           <thead>
             <tr className="border-b border-slate-200 text-slate-500">
               <th className="py-2 pr-4">Name</th>
               <th className="py-2 pr-4">Status</th>
+              <th className="py-2 pr-4"></th>
               <th className="py-2 pr-4"></th>
             </tr>
           </thead>
@@ -39,6 +41,9 @@ export default async function AdminClinicsPage() {
                   </span>
                 </td>
                 <td className="py-2 pr-4">
+                  <RenameInline id={clinic.id} currentName={clinic.name} action={renameClinic} />
+                </td>
+                <td className="py-2 pr-4">
                   <form action={toggleClinicActive.bind(null, clinic.id, !clinic.active)}>
                     <button type="submit" className="text-sm font-semibold text-teal-700 hover:underline">
                       {clinic.active ? "Deactivate" : "Activate"}
@@ -49,7 +54,7 @@ export default async function AdminClinicsPage() {
             ))}
             {clinics.length === 0 && (
               <tr>
-                <td colSpan={3} className="py-4 text-center text-slate-400">
+                <td colSpan={4} className="py-4 text-center text-slate-400">
                   No clinics yet.
                 </td>
               </tr>

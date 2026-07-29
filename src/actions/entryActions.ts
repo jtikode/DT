@@ -10,7 +10,11 @@ import type { ActionResult } from "@/actions/shared";
 // PaymentEntry. That absence — not a UI hide — is what makes a collector's
 // submission permanently locked: there is no server action a
 // COLLECTOR-authenticated request could ever call to mutate or remove a row.
-// Corrections are only possible via adminActions.ts.
+// If a collector makes a mistake, they submit a second entry with the same
+// amount negated (e.g. -300 to cancel a wrongly-entered 300) — the negative
+// sign is what flags it as a correction in the admin/owner UI, and it nets
+// out of every total automatically. Only admin can still edit a row outright
+// (see adminActions.ts), for cases like a typo in the patient's name.
 export async function createPaymentEntry(
   _prevState: ActionResult | null,
   formData: FormData,
@@ -19,9 +23,13 @@ export async function createPaymentEntry(
 
   const parsed = paymentEntrySchema.safeParse({
     clinicId: formData.get("clinicId"),
-    patientRef: formData.get("patientRef"),
+    doctorId: formData.get("doctorId"),
+    patientName: formData.get("patientName"),
+    phone: formData.get("phone"),
     paymentType: formData.get("paymentType"),
+    procedures: formData.getAll("procedures"),
     amount: formData.get("amount"),
+    remark: formData.get("remark"),
   });
 
   if (!parsed.success) {
@@ -31,13 +39,18 @@ export async function createPaymentEntry(
   await db.paymentEntry.create({
     data: {
       clinicId: parsed.data.clinicId,
-      patientRef: parsed.data.patientRef,
+      doctorId: parsed.data.doctorId,
+      patientName: parsed.data.patientName,
+      phone: parsed.data.phone || undefined,
       paymentType: parsed.data.paymentType,
+      procedures: parsed.data.procedures,
       amount: parsed.data.amount,
+      remark: parsed.data.remark || undefined,
       collectedById: session.userId as string,
     },
   });
 
   revalidatePath("/summary");
+  revalidatePath("/entry");
   return { ok: true };
 }

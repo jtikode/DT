@@ -1,19 +1,49 @@
 import { z } from "zod";
 
-export const createEmployeeSchema = z.object({
-  username: z.string().min(3, "Username must be at least 3 characters."),
-  password: z.string().min(6, "Password must be at least 6 characters."),
-  name: z.string().min(1, "Name is required."),
-  role: z.enum(["ADMIN", "COLLECTOR"]),
-});
+export const PROCEDURE_TAGS = [
+  "Consultation",
+  "Dressing",
+  "Surgery",
+  "Chemotherapy",
+  "Medicines",
+  "Biopsy",
+  "Investigations",
+  "Misc",
+  "Change",
+] as const;
+
+export const createEmployeeSchema = z
+  .object({
+    username: z.string().min(3, "Username must be at least 3 characters."),
+    password: z.string().min(6, "Password must be at least 6 characters."),
+    name: z.string().min(1, "Name is required."),
+    role: z.enum(["ADMIN", "CLINIC_OWNER", "COLLECTOR"]),
+    clinicId: z.string().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.role === "CLINIC_OWNER" && !data.clinicId) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["clinicId"],
+        message: "Select which clinic this owner belongs to.",
+      });
+    }
+  });
 
 export const PAYMENT_TYPES = ["CASH", "GPAY"] as const;
 
 export const paymentEntrySchema = z.object({
   clinicId: z.string().min(1, "Please select a clinic."),
-  patientRef: z.string().min(1, "Enter patient name or bill number."),
+  doctorId: z.string().min(1, "Please select a doctor."),
+  patientName: z.string().min(1, "Enter the patient's name."),
+  phone: z.string().optional(),
   paymentType: z.enum(PAYMENT_TYPES),
-  amount: z.coerce.number().positive("Amount must be greater than zero."),
+  procedures: z.array(z.enum(PROCEDURE_TAGS)).min(1, "Select at least one procedure."),
+  // Negative amounts are allowed on purpose — a collector reverses a
+  // mistaken entry by submitting the same amount negated, rather than
+  // editing or deleting the original row.
+  amount: z.coerce.number().refine((v) => v !== 0, "Amount cannot be zero."),
+  remark: z.string().optional(),
 });
 
 export const adminPaymentEntryUpdateSchema = paymentEntrySchema.extend({
@@ -22,4 +52,19 @@ export const adminPaymentEntryUpdateSchema = paymentEntrySchema.extend({
 
 export const createClinicSchema = z.object({
   name: z.string().min(1, "Clinic name is required."),
+});
+
+export const renameClinicSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1, "Clinic name is required."),
+});
+
+export const createDoctorSchema = z.object({
+  clinicId: z.string().min(1, "Please select a clinic."),
+  name: z.string().min(1, "Doctor name is required."),
+});
+
+export const renameDoctorSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1, "Doctor name is required."),
 });

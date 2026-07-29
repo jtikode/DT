@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
-import * as XLSX from "xlsx";
 import { db } from "@/lib/db";
 import { buildPaymentEntryWhere } from "@/lib/entryFilters";
+import { buildEntriesWorkbookBuffer } from "@/lib/exportEntries";
 import { assertRole } from "@/lib/permissions";
 
 export async function GET(request: NextRequest) {
@@ -12,23 +12,11 @@ export async function GET(request: NextRequest) {
 
   const entries = await db.paymentEntry.findMany({
     where,
-    include: { clinic: true, collectedBy: true },
+    include: { clinic: true, doctor: true, collectedBy: true },
     orderBy: { createdAt: "desc" },
   });
 
-  const rows = entries.map((entry) => ({
-    Date: entry.createdAt.toLocaleString(),
-    Clinic: entry.clinic.name,
-    "Patient / Bill": entry.patientRef,
-    Type: entry.paymentType === "CASH" ? "Cash" : "GPay",
-    Amount: Number(entry.amount),
-    "Collected By": entry.collectedBy.name,
-  }));
-
-  const worksheet = XLSX.utils.json_to_sheet(rows);
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, "Entries");
-  const buffer = XLSX.write(workbook, { type: "buffer", bookType: "xlsx" });
+  const buffer = buildEntriesWorkbookBuffer(entries, true);
 
   return new NextResponse(buffer, {
     headers: {

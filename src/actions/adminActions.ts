@@ -7,14 +7,19 @@ import { hashPassword } from "@/lib/auth";
 import {
   adminPaymentEntryUpdateSchema,
   createClinicSchema,
+  renameClinicSchema,
+  createDoctorSchema,
+  renameDoctorSchema,
   createEmployeeSchema,
 } from "@/lib/validators";
 import { parseSpreadsheet, findColumn } from "@/lib/csv";
 import type { ActionResult } from "@/actions/shared";
 
-// This file is the ONLY place db.paymentEntry.update / .delete are ever
-// called — both gated by ADMIN, matching the collector side never exposing
-// a mutation path at all (see entryActions.ts).
+// This file is the ONLY place db.paymentEntry.update is ever called — gated
+// by ADMIN, matching the collector side never exposing a mutation path at
+// all (see entryActions.ts). There is intentionally no delete for
+// PaymentEntry anywhere in the app: a collector reverses their own mistake
+// with a negative-amount entry instead, so history is never erased.
 export async function updatePaymentEntry(
   _prevState: ActionResult | null,
   formData: FormData,
@@ -24,9 +29,13 @@ export async function updatePaymentEntry(
   const parsed = adminPaymentEntryUpdateSchema.safeParse({
     id: formData.get("id"),
     clinicId: formData.get("clinicId"),
-    patientRef: formData.get("patientRef"),
+    doctorId: formData.get("doctorId"),
+    patientName: formData.get("patientName"),
+    phone: formData.get("phone"),
     paymentType: formData.get("paymentType"),
+    procedures: formData.getAll("procedures"),
     amount: formData.get("amount"),
+    remark: formData.get("remark"),
   });
 
   if (!parsed.success) {
@@ -37,24 +46,20 @@ export async function updatePaymentEntry(
     where: { id: parsed.data.id },
     data: {
       clinicId: parsed.data.clinicId,
-      patientRef: parsed.data.patientRef,
+      doctorId: parsed.data.doctorId,
+      patientName: parsed.data.patientName,
+      phone: parsed.data.phone || undefined,
       paymentType: parsed.data.paymentType,
+      procedures: parsed.data.procedures,
       amount: parsed.data.amount,
+      remark: parsed.data.remark || undefined,
     },
   });
 
   revalidatePath("/admin/entries");
   revalidatePath("/admin/dashboard");
-  return { ok: true };
-}
-
-export async function deletePaymentEntry(id: string): Promise<ActionResult> {
-  await assertRole(["ADMIN"]);
-
-  await db.paymentEntry.delete({ where: { id } });
-
-  revalidatePath("/admin/entries");
-  revalidatePath("/admin/dashboard");
+  revalidatePath("/owner/entries");
+  revalidatePath("/owner/dashboard");
   return { ok: true };
 }
 
@@ -128,10 +133,64 @@ export async function createClinic(_prevState: ActionResult | null, formData: Fo
   return { ok: true };
 }
 
+export async function renameClinic(_prevState: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  await assertRole(["ADMIN"]);
+
+  const parsed = renameClinicSchema.safeParse({ id: formData.get("id"), name: formData.get("name") });
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." };
+  }
+
+  await db.clinic.update({ where: { id: parsed.data.id }, data: { name: parsed.data.name } });
+  revalidatePath("/admin/clinics");
+  revalidatePath("/admin/entries");
+  revalidatePath("/admin/dashboard");
+  return { ok: true };
+}
+
 export async function toggleClinicActive(id: string, active: boolean): Promise<void> {
   await assertRole(["ADMIN"]);
   await db.clinic.update({ where: { id }, data: { active } });
   revalidatePath("/admin/clinics");
+}
+
+export async function createDoctor(_prevState: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  await assertRole(["ADMIN"]);
+
+  const parsed = createDoctorSchema.safeParse({ clinicId: formData.get("clinicId"), name: formData.get("name") });
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." };
+  }
+
+  const existing = await db.doctor.findUnique({
+    where: { clinicId_name: { clinicId: parsed.data.clinicId, name: parsed.data.name } },
+  });
+  if (existing) {
+    return { ok: false, error: "A doctor with that name already exists at this clinic." };
+  }
+
+  await db.doctor.create({ data: { clinicId: parsed.data.clinicId, name: parsed.data.name } });
+  revalidatePath("/admin/doctors");
+  return { ok: true };
+}
+
+export async function renameDoctor(_prevState: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  await assertRole(["ADMIN"]);
+
+  const parsed = renameDoctorSchema.safeParse({ id: formData.get("id"), name: formData.get("name") });
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." };
+  }
+
+  await db.doctor.update({ where: { id: parsed.data.id }, data: { name: parsed.data.name } });
+  revalidatePath("/admin/doctors");
+  return { ok: true };
+}
+
+export async function toggleDoctorActive(id: string, active: boolean): Promise<void> {
+  await assertRole(["ADMIN"]);
+  await db.doctor.update({ where: { id }, data: { active } });
+  revalidatePath("/admin/doctors");
 }
 
 export async function createEmployee(
@@ -145,6 +204,7 @@ export async function createEmployee(
     password: formData.get("password"),
     name: formData.get("name"),
     role: formData.get("role"),
+    clinicId: formData.get("clinicId") || undefined,
   });
 
   if (!parsed.success) {
@@ -162,6 +222,7 @@ export async function createEmployee(
       passwordHash: await hashPassword(parsed.data.password),
       name: parsed.data.name,
       role: parsed.data.role,
+      clinicId: parsed.data.role === "CLINIC_OWNER" ? parsed.data.clinicId : undefined,
     },
   });
 

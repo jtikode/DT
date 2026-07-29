@@ -6,9 +6,10 @@ import { EditEntryForm } from "@/components/admin/EditEntryForm";
 export default async function EditEntryPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
-  const [entry, clinics] = await Promise.all([
+  const [entry, clinics, doctors] = await Promise.all([
     db.paymentEntry.findUnique({ where: { id } }),
     db.clinic.findMany({ orderBy: { name: "asc" } }),
+    db.doctor.findMany({ orderBy: { name: "asc" } }),
   ]);
 
   if (!entry) notFound();
@@ -17,7 +18,7 @@ export default async function EditEntryPage({ params }: { params: Promise<{ id: 
     <div className="mx-auto max-w-md space-y-4">
       <h1 className="text-xl font-bold text-slate-900">Edit Entry</h1>
       <Card>
-        <EditEntryForm entry={{ ...entry, amount: Number(entry.amount) }} clinics={clinics} />
+        <EditEntryForm entry={{ ...entry, amount: Number(entry.amount) }} clinics={clinics} doctors={doctors} />
       </Card>
     </div>
   );

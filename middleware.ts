@@ -15,6 +15,7 @@ const sessionOptions = {
 
 const ROLE_PREFIX: Record<string, string> = {
   "/admin": "ADMIN",
+  "/owner": "CLINIC_OWNER",
   "/entry": "COLLECTOR",
   "/summary": "COLLECTOR",
   "/api/patients": "COLLECTOR",
@@ -45,5 +46,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/entry/:path*", "/summary/:path*", "/api/patients/:path*"],
+  matcher: ["/admin/:path*", "/owner/:path*", "/entry/:path*", "/summary/:path*", "/api/patients/:path*"],
 };

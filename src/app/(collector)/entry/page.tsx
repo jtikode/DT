@@ -1,10 +1,23 @@
 import { db } from "@/lib/db";
+import { getSession } from "@/lib/session";
 import { Card } from "@/components/ui/Card";
 import { ClinicEntryForm } from "@/components/ClinicEntryForm";
 import { LiveClock } from "@/components/LiveClock";
+import { RecentEntries } from "@/components/RecentEntries";
 
 export default async function EntryPage() {
-  const clinics = await db.clinic.findMany({ where: { active: true }, orderBy: { name: "asc" } });
+  const session = await getSession();
+
+  const [clinics, doctors, recentEntries] = await Promise.all([
+    db.clinic.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
+    db.doctor.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
+    db.paymentEntry.findMany({
+      where: { collectedById: session.userId as string },
+      orderBy: { createdAt: "desc" },
+      take: 3,
+      include: { doctor: true },
+    }),
+  ]);
 
   return (
     <div className="mx-auto max-w-md space-y-4">
@@ -13,8 +26,9 @@ export default async function EntryPage() {
         <LiveClock />
       </div>
       <Card>
-        <ClinicEntryForm clinics={clinics} />
+        <ClinicEntryForm clinics={clinics} doctors={doctors} />
       </Card>
+      <RecentEntries entries={recentEntries} />
     </div>
   );
 }

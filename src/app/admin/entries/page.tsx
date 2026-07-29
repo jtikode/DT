@@ -16,7 +16,7 @@ export default async function AdminEntriesPage({
     db.clinic.findMany({ orderBy: { name: "asc" } }),
     db.paymentEntry.findMany({
       where,
-      include: { clinic: true, collectedBy: true },
+      include: { clinic: true, doctor: true, collectedBy: true },
       orderBy: { createdAt: "desc" },
     }),
   ]);

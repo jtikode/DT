@@ -4,7 +4,9 @@ import { useActionState, useState } from "react";
 import { updatePaymentEntry } from "@/actions/adminActions";
 import { Select } from "@/components/ui/Select";
 import { Input } from "@/components/ui/Input";
+import { Textarea } from "@/components/ui/Textarea";
 import { Button } from "@/components/ui/Button";
+import { ProcedureTags } from "@/components/ProcedureTags";
 
 const initialState = { ok: false, error: undefined };
 
@@ -12,16 +14,24 @@ interface EditEntryFormProps {
   entry: {
     id: string;
     clinicId: string;
-    patientRef: string;
+    doctorId: string;
+    patientName: string;
+    phone: string | null;
     paymentType: string;
+    procedures: string[];
     amount: number;
+    remark: string | null;
   };
   clinics: Array<{ id: string; name: string }>;
+  doctors: Array<{ id: string; name: string; clinicId: string }>;
 }
 
-export function EditEntryForm({ entry, clinics }: EditEntryFormProps) {
+export function EditEntryForm({ entry, clinics, doctors }: EditEntryFormProps) {
   const [state, formAction, pending] = useActionState(updatePaymentEntry, initialState);
   const [paymentType, setPaymentType] = useState(entry.paymentType);
+  const [clinicId, setClinicId] = useState(entry.clinicId);
+
+  const doctorsForClinic = doctors.filter((d) => d.clinicId === clinicId);
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
@@ -29,7 +39,7 @@ export function EditEntryForm({ entry, clinics }: EditEntryFormProps) {
 
       <div>
         <label className="mb-1 block text-sm font-medium text-slate-700">Clinic</label>
-        <Select name="clinicId" required defaultValue={entry.clinicId}>
+        <Select name="clinicId" required value={clinicId} onChange={(e) => setClinicId(e.target.value)}>
           {clinics.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -39,8 +49,24 @@ export function EditEntryForm({ entry, clinics }: EditEntryFormProps) {
       </div>
 
       <div>
-        <label className="mb-1 block text-sm font-medium text-slate-700">Patient Name / Bill Number</label>
-        <Input name="patientRef" defaultValue={entry.patientRef} required />
+        <label className="mb-1 block text-sm font-medium text-slate-700">Doctor</label>
+        <Select name="doctorId" required defaultValue={entry.doctorId}>
+          {doctorsForClinic.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.name}
+            </option>
+          ))}
+        </Select>
+      </div>
+
+      <div>
+        <label className="mb-1 block text-sm font-medium text-slate-700">Patient Name</label>
+        <Input name="patientName" defaultValue={entry.patientName} required />
+      </div>
+
+      <div>
+        <label className="mb-1 block text-sm font-medium text-slate-700">Phone</label>
+        <Input name="phone" defaultValue={entry.phone ?? ""} />
       </div>
 
       <div>
@@ -70,8 +96,18 @@ export function EditEntryForm({ entry, clinics }: EditEntryFormProps) {
       </div>
 
       <div>
+        <label className="mb-1 block text-sm font-medium text-slate-700">Procedure</label>
+        <ProcedureTags name="procedures" defaultValue={entry.procedures} />
+      </div>
+
+      <div>
         <label className="mb-1 block text-sm font-medium text-slate-700">Amount</label>
-        <Input name="amount" type="number" step="0.01" min="0" defaultValue={entry.amount} required />
+        <Input name="amount" type="number" step="0.01" defaultValue={entry.amount} required />
+      </div>
+
+      <div>
+        <label className="mb-1 block text-sm font-medium text-slate-700">Remark</label>
+        <Textarea name="remark" rows={2} defaultValue={entry.remark ?? ""} />
       </div>
 
       {state.error && <p className="text-sm font-medium text-red-600">{state.error}</p>}

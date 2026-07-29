@@ -4,23 +4,27 @@ import { EmployeeForm } from "@/components/admin/EmployeeForm";
 import { toggleEmployeeActive } from "@/actions/adminActions";
 
 export default async function AdminEmployeesPage() {
-  const employees = await db.user.findMany({ orderBy: { createdAt: "desc" } });
+  const [employees, clinics] = await Promise.all([
+    db.user.findMany({ orderBy: { createdAt: "desc" }, include: { clinic: true } }),
+    db.clinic.findMany({ orderBy: { name: "asc" } }),
+  ]);
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <Card>
         <h2 className="mb-4 text-lg font-bold text-slate-900">Add employee</h2>
-        <EmployeeForm />
+        <EmployeeForm clinics={clinics} />
       </Card>
 
       <Card className="overflow-x-auto">
         <h2 className="mb-4 text-lg font-bold text-slate-900">All employees</h2>
-        <table className="w-full min-w-[500px] text-left text-sm">
+        <table className="w-full min-w-[600px] text-left text-sm">
           <thead>
             <tr className="border-b border-slate-200 text-slate-500">
               <th className="py-2 pr-4">Name</th>
               <th className="py-2 pr-4">Username</th>
               <th className="py-2 pr-4">Role</th>
+              <th className="py-2 pr-4">Clinic</th>
               <th className="py-2 pr-4">Status</th>
               <th className="py-2 pr-4"></th>
             </tr>
@@ -30,7 +34,8 @@ export default async function AdminEmployeesPage() {
               <tr key={emp.id} className="border-b border-slate-100">
                 <td className="py-2 pr-4 font-medium text-slate-900">{emp.name}</td>
                 <td className="py-2 pr-4 text-slate-600">{emp.username}</td>
-                <td className="py-2 pr-4 text-slate-600">{emp.role}</td>
+                <td className="py-2 pr-4 text-slate-600">{emp.role === "ADMIN" ? "Super Admin" : emp.role}</td>
+                <td className="py-2 pr-4 text-slate-600">{emp.clinic?.name ?? "—"}</td>
                 <td className="py-2 pr-4">
                   <span
                     className={
@@ -53,7 +58,7 @@ export default async function AdminEmployeesPage() {
             ))}
             {employees.length === 0 && (
               <tr>
-                <td colSpan={5} className="py-4 text-center text-slate-400">
+                <td colSpan={6} className="py-4 text-center text-slate-400">
                   No employees yet.
                 </td>
               </tr>
