@@ -68,3 +68,10 @@ export const renameDoctorSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1, "Doctor name is required."),
 });
+
+export const createOrganizationSchema = z.object({
+  organizationName: z.string().min(1, "Company name is required."),
+  adminName: z.string().min(1, "Admin's name is required."),
+  adminUsername: z.string().min(3, "Username must be at least 3 characters."),
+  adminPassword: z.string().min(6, "Password must be at least 6 characters."),
+});

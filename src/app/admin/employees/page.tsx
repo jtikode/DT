@@ -1,12 +1,15 @@
 import { db } from "@/lib/db";
+import { getSession } from "@/lib/session";
 import { Card } from "@/components/ui/Card";
 import { EmployeeForm } from "@/components/admin/EmployeeForm";
 import { toggleEmployeeActive } from "@/actions/adminActions";
 
 export default async function AdminEmployeesPage() {
+  const session = await getSession();
+  const organizationId = session.organizationId as string;
   const [employees, clinics] = await Promise.all([
-    db.user.findMany({ orderBy: { createdAt: "desc" }, include: { clinic: true } }),
-    db.clinic.findMany({ orderBy: { name: "asc" } }),
+    db.user.findMany({ where: { organizationId }, orderBy: { createdAt: "desc" }, include: { clinic: true } }),
+    db.clinic.findMany({ where: { organizationId }, orderBy: { name: "asc" } }),
   ]);
 
   return (

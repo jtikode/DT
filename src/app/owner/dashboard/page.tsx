@@ -12,7 +12,11 @@ export default async function OwnerDashboardPage() {
   const totals = session.clinicId
     ? await db.paymentEntry.groupBy({
         by: ["paymentType"],
-        where: { clinicId: session.clinicId, createdAt: { gte: startOfDay(today), lte: endOfDay(today) } },
+        where: {
+          organizationId: session.organizationId,
+          clinicId: session.clinicId,
+          createdAt: { gte: startOfDay(today), lte: endOfDay(today) },
+        },
         _sum: { amount: true },
       })
     : [];

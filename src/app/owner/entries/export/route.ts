@@ -2,15 +2,15 @@ import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { buildPaymentEntryWhere } from "@/lib/entryFilters";
 import { buildEntriesWorkbookBuffer } from "@/lib/exportEntries";
-import { assertRole } from "@/lib/permissions";
+import { assertOrgRole } from "@/lib/permissions";
 
 export async function GET(request: NextRequest) {
-  const session = await assertRole(["CLINIC_OWNER"]);
+  const session = await assertOrgRole(["CLINIC_OWNER"]);
 
   const params = Object.fromEntries(request.nextUrl.searchParams);
   // clinicId always comes from the session, never from query params.
   const where = session.clinicId
-    ? buildPaymentEntryWhere({ ...params, clinicId: session.clinicId })
+    ? buildPaymentEntryWhere(session.organizationId, { ...params, clinicId: session.clinicId })
     : { id: "__no_clinic_assigned__" };
 
   const entries = await db.paymentEntry.findMany({

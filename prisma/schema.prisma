@@ -8,6 +8,10 @@ datasource db {
 }
 
 enum Role {
+  // Platform owner ("god mode") — provisions/suspends Organizations, has no
+  // organizationId of its own, and by design has no query path into any
+  // organization's clinics/entries/patients. See src/lib/platformScope.ts.
+  PLATFORM_ADMIN
   ADMIN
   CLINIC_OWNER
   COLLECTOR
@@ -18,61 +22,98 @@ enum PaymentType {
   GPAY
 }
 
+// A paying customer ("company") on the platform. Every row below except
+// PLATFORM_ADMIN users carries an organizationId, checked server-side from
+// the session on every query — never from client input — so one company's
+// data is never reachable from another's session.
+model Organization {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  users         User[]
+  clinics       Clinic[]
+  doctors       Doctor[]
+  patients      Patient[]
+  paymentEntries PaymentEntry[]
+  importBatches ImportBatch[]
+}
+
 model User {
   id           String   @id @default(cuid())
   username     String   @unique
   passwordHash String
   name         String
   role         Role
+  // Null only for PLATFORM_ADMIN.
+  organizationId String?
   // Only set for CLINIC_OWNER — scopes every query that role can run to this
-  // one clinic. Unused for ADMIN/COLLECTOR.
+  // one clinic. Unused for ADMIN/COLLECTOR/PLATFORM_ADMIN.
   clinicId     String?
   active       Boolean  @default(true)
   createdAt    DateTime @default(now())
 
+  organization   Organization?  @relation(fields: [organizationId], references: [id])
   clinic         Clinic?        @relation(fields: [clinicId], references: [id])
   paymentEntries PaymentEntry[]
   importBatches  ImportBatch[]
 
   @@index([role])
+  @@index([organizationId])
 }
 
 model Clinic {
-  id        String   @id @default(cuid())
-  name      String   @unique
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now())
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
 
-  owners  User[]
-  doctors Doctor[]
-  entries PaymentEntry[]
+  organization Organization @relation(fields: [organizationId], references: [id])
+  owners       User[]
+  doctors      Doctor[]
+  entries      PaymentEntry[]
+
+  // Clinic names only need to be unique within one company, not globally —
+  // two different companies can each have a "Clinic 1".
+  @@unique([organizationId, name])
+  @@index([organizationId])
 }
 
 // A clinic can have multiple doctors; the collector picks one per entry.
 model Doctor {
-  id        String   @id @default(cuid())
-  clinicId  String
-  name      String
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now())
+  id             String   @id @default(cuid())
+  organizationId String
+  clinicId       String
+  name           String
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
 
-  clinic  Clinic         @relation(fields: [clinicId], references: [id])
-  entries PaymentEntry[]
+  organization Organization   @relation(fields: [organizationId], references: [id])
+  clinic       Clinic         @relation(fields: [clinicId], references: [id])
+  entries      PaymentEntry[]
 
   @@unique([clinicId, name])
+  @@index([organizationId])
   @@index([clinicId])
 }
 
 // Imported roster (phone -> name) that only powers the collector's
-// autocomplete assist when filling in patientName.
+// autocomplete assist when filling in patientName. Scoped per organization
+// so one company's patient list is never suggested to another's collector.
 model Patient {
-  id            String   @id @default(cuid())
-  phone         String   @unique
-  name          String
-  uploadBatchId String
-  importedAt    DateTime @default(now())
+  id             String   @id @default(cuid())
+  organizationId String
+  phone          String
+  name           String
+  uploadBatchId  String
+  importedAt     DateTime @default(now())
 
-  @@index([phone])
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@unique([organizationId, phone])
+  @@index([organizationId, phone])
 }
 
 // No delete action exists for this model at all (collector or admin) — a
@@ -81,25 +122,28 @@ model Patient {
 // negative sign. This keeps a full, honest audit trail instead of erasing
 // history.
 model PaymentEntry {
-  id            String      @id @default(cuid())
-  clinicId      String
-  doctorId      String
-  patientName   String
-  phone         String?
-  paymentType   PaymentType
+  id             String      @id @default(cuid())
+  organizationId String
+  clinicId       String
+  doctorId       String
+  patientName    String
+  phone          String?
+  paymentType    PaymentType
   // Selected procedure tags (Consultation, Dressing, Surgery, ...). Postgres
   // native array — no join table needed for a small fixed tag set.
-  procedures    String[]
+  procedures     String[]
   // Can be negative — a correction entry reversing an earlier mistake.
-  amount        Decimal
-  remark        String?
-  collectedById String
-  createdAt     DateTime    @default(now())
+  amount         Decimal
+  remark         String?
+  collectedById  String
+  createdAt      DateTime    @default(now())
 
-  clinic      Clinic @relation(fields: [clinicId], references: [id])
-  doctor      Doctor @relation(fields: [doctorId], references: [id])
-  collectedBy User   @relation(fields: [collectedById], references: [id])
+  organization Organization @relation(fields: [organizationId], references: [id])
+  clinic       Clinic       @relation(fields: [clinicId], references: [id])
+  doctor       Doctor       @relation(fields: [doctorId], references: [id])
+  collectedBy  User         @relation(fields: [collectedById], references: [id])
 
+  @@index([organizationId, createdAt])
   @@index([clinicId, createdAt])
   @@index([doctorId])
   @@index([createdAt])
@@ -107,12 +151,16 @@ model PaymentEntry {
 }
 
 model ImportBatch {
-  id           String   @id @default(cuid())
-  importType   String
-  fileName     String
-  rowCount     Int
-  uploadedById String
-  createdAt    DateTime @default(now())
+  id             String   @id @default(cuid())
+  organizationId String
+  importType     String
+  fileName       String
+  rowCount       Int
+  uploadedById   String
+  createdAt      DateTime @default(now())
 
-  uploadedBy User @relation(fields: [uploadedById], references: [id])
+  organization Organization @relation(fields: [organizationId], references: [id])
+  uploadedBy   User         @relation(fields: [uploadedById], references: [id])
+
+  @@index([organizationId])
 }

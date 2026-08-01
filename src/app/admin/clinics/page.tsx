@@ -1,11 +1,16 @@
 import { db } from "@/lib/db";
+import { getSession } from "@/lib/session";
 import { Card } from "@/components/ui/Card";
 import { ClinicForm } from "@/components/admin/ClinicForm";
 import { RenameInline } from "@/components/admin/RenameInline";
 import { toggleClinicActive, renameClinic } from "@/actions/adminActions";
 
 export default async function AdminClinicsPage() {
-  const clinics = await db.clinic.findMany({ orderBy: { name: "asc" } });
+  const session = await getSession();
+  const clinics = await db.clinic.findMany({
+    where: { organizationId: session.organizationId as string },
+    orderBy: { name: "asc" },
+  });
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">

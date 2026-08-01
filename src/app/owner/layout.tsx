@@ -1,4 +1,4 @@
-import { requireRole } from "@/lib/permissions";
+import { requireOrgRole } from "@/lib/permissions";
 import { db } from "@/lib/db";
 import { AppHeader } from "@/components/AppHeader";
 import { OwnerNav } from "@/components/owner/OwnerNav";
@@ -6,8 +6,10 @@ import { OwnerNav } from "@/components/owner/OwnerNav";
 export const dynamic = "force-dynamic";
 
 export default async function OwnerLayout({ children }: { children: React.ReactNode }) {
-  const session = await requireRole(["CLINIC_OWNER"]);
-  const clinic = session.clinicId ? await db.clinic.findUnique({ where: { id: session.clinicId } }) : null;
+  const session = await requireOrgRole(["CLINIC_OWNER"]);
+  const clinic = session.clinicId
+    ? await db.clinic.findFirst({ where: { id: session.clinicId, organizationId: session.organizationId } })
+    : null;
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-100">

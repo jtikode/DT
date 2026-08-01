@@ -11,6 +11,7 @@ export default async function SummaryPage() {
   const totals = await db.paymentEntry.groupBy({
     by: ["paymentType"],
     where: {
+      organizationId: session.organizationId,
       collectedById: userId,
       createdAt: { gte: startOfDay(today), lte: endOfDay(today) },
     },

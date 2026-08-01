@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getIronSession } from "iron-session";
 import type { SessionData } from "@/lib/session";
-import { ROLE_HOME } from "@/lib/permissions";
+import { ROLE_HOME } from "@/lib/roleHome";
 
 const sessionOptions = {
   password: process.env.SESSION_SECRET as string,
@@ -14,6 +14,7 @@ const sessionOptions = {
 };
 
 const ROLE_PREFIX: Record<string, string> = {
+  "/platform": "PLATFORM_ADMIN",
   "/admin": "ADMIN",
   "/owner": "CLINIC_OWNER",
   "/entry": "COLLECTOR",
@@ -46,5 +47,12 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/owner/:path*", "/entry/:path*", "/summary/:path*", "/api/patients/:path*"],
+  matcher: [
+    "/platform/:path*",
+    "/admin/:path*",
+    "/owner/:path*",
+    "/entry/:path*",
+    "/summary/:path*",
+    "/api/patients/:path*",
+  ],
 };

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { assertRole } from "@/lib/permissions";
+import { assertOrgRole } from "@/lib/permissions";
 import { paymentEntrySchema } from "@/lib/validators";
 import type { ActionResult } from "@/actions/shared";
 
@@ -19,7 +19,7 @@ export async function createPaymentEntry(
   _prevState: ActionResult | null,
   formData: FormData,
 ): Promise<ActionResult> {
-  const session = await assertRole(["COLLECTOR"]);
+  const session = await assertOrgRole(["COLLECTOR"]);
 
   const parsed = paymentEntrySchema.safeParse({
     clinicId: formData.get("clinicId"),
@@ -36,8 +36,25 @@ export async function createPaymentEntry(
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Please check the details." };
   }
 
+  // The clinicId/doctorId in the submitted form are just strings from the
+  // client — verify they actually belong to this collector's own
+  // organization before writing anything. Without this check, a forged
+  // clinicId from a different company would silently attribute the entry
+  // (and its money) to that other tenant.
+  const doctor = await db.doctor.findFirst({
+    where: {
+      id: parsed.data.doctorId,
+      clinicId: parsed.data.clinicId,
+      organizationId: session.organizationId,
+    },
+  });
+  if (!doctor) {
+    return { ok: false, error: "That clinic/doctor could not be verified. Please reselect and try again." };
+  }
+
   await db.paymentEntry.create({
     data: {
+      organizationId: session.organizationId,
       clinicId: parsed.data.clinicId,
       doctorId: parsed.data.doctorId,
       patientName: parsed.data.patientName,

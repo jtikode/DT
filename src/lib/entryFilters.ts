@@ -7,12 +7,19 @@ export interface EntryFilters {
   paymentType?: string;
 }
 
-/** Shared by the entries page and the Excel export route so filtering stays identical. */
-export function buildPaymentEntryWhere(filters: EntryFilters): Prisma.PaymentEntryWhereInput {
+/**
+ * Shared by the admin/owner entries pages and their Excel export routes so
+ * filtering stays identical. organizationId is a required, separate
+ * parameter (not folded into the optional filters object) specifically so
+ * every call site is forced to pass it explicitly from the session — never
+ * from a client-controlled query param.
+ */
+export function buildPaymentEntryWhere(organizationId: string, filters: EntryFilters): Prisma.PaymentEntryWhereInput {
   const gte = filters.from ? new Date(filters.from) : undefined;
   const lte = filters.to ? new Date(`${filters.to}T23:59:59.999`) : undefined;
 
   return {
+    organizationId,
     ...(filters.clinicId ? { clinicId: filters.clinicId } : {}),
     ...(filters.paymentType === "CASH" || filters.paymentType === "GPAY"
       ? { paymentType: filters.paymentType }

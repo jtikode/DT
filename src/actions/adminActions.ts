@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { assertRole } from "@/lib/permissions";
+import { assertOrgRole } from "@/lib/permissions";
 import { hashPassword } from "@/lib/auth";
 import {
   adminPaymentEntryUpdateSchema,
@@ -15,16 +15,24 @@ import {
 import { parseSpreadsheet, findColumn } from "@/lib/csv";
 import type { ActionResult } from "@/actions/shared";
 
-// This file is the ONLY place db.paymentEntry.update is ever called — gated
-// by ADMIN, matching the collector side never exposing a mutation path at
-// all (see entryActions.ts). There is intentionally no delete for
-// PaymentEntry anywhere in the app: a collector reverses their own mistake
-// with a negative-amount entry instead, so history is never erased.
+// Every mutation in this file is scoped to the caller's own organization —
+// via assertOrgRole for who's calling, and by including organizationId (or
+// verifying it first) in every where clause for what's being touched. A
+// forged id from another tenant must never be writable from here; several
+// of the "verify ownership first" checks below exist specifically to close
+// that hole (an admin of one company should not be able to edit/rename/
+// deactivate another company's rows by guessing an id).
+//
+// This file is the ONLY place db.paymentEntry.update is ever called —
+// matching the collector side never exposing a mutation path at all (see
+// entryActions.ts). There is intentionally no delete for PaymentEntry
+// anywhere in the app: a collector reverses their own mistake with a
+// negative-amount entry instead, so history is never erased.
 export async function updatePaymentEntry(
   _prevState: ActionResult | null,
   formData: FormData,
 ): Promise<ActionResult> {
-  await assertRole(["ADMIN"]);
+  const session = await assertOrgRole(["ADMIN"]);
 
   const parsed = adminPaymentEntryUpdateSchema.safeParse({
     id: formData.get("id"),
@@ -42,8 +50,15 @@ export async function updatePaymentEntry(
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Please check the details." };
   }
 
-  await db.paymentEntry.update({
-    where: { id: parsed.data.id },
+  const doctor = await db.doctor.findFirst({
+    where: { id: parsed.data.doctorId, clinicId: parsed.data.clinicId, organizationId: session.organizationId },
+  });
+  if (!doctor) {
+    return { ok: false, error: "That clinic/doctor could not be verified. Please reselect and try again." };
+  }
+
+  const result = await db.paymentEntry.updateMany({
+    where: { id: parsed.data.id, organizationId: session.organizationId },
     data: {
       clinicId: parsed.data.clinicId,
       doctorId: parsed.data.doctorId,
@@ -55,6 +70,9 @@ export async function updatePaymentEntry(
       remark: parsed.data.remark || undefined,
     },
   });
+  if (result.count === 0) {
+    return { ok: false, error: "Entry not found." };
+  }
 
   revalidatePath("/admin/entries");
   revalidatePath("/admin/dashboard");
@@ -72,7 +90,7 @@ export async function importPatients(
   _prevState: (ActionResult & { rowCount?: number }) | null,
   formData: FormData,
 ): Promise<ActionResult & { rowCount?: number }> {
-  const session = await assertRole(["ADMIN"]);
+  const session = await assertOrgRole(["ADMIN"]);
 
   const file = formData.get("file") as File | null;
   if (!file || file.size === 0) {
@@ -96,6 +114,7 @@ export async function importPatients(
 
   const batch = await db.importBatch.create({
     data: {
+      organizationId: session.organizationId,
       importType: "PATIENTS",
       fileName: file.name,
       rowCount: 0,
@@ -103,10 +122,17 @@ export async function importPatients(
     },
   });
 
-  // Each upload is the full current patient roster — replace it entirely.
-  await db.patient.deleteMany({});
+  // Each upload is the full current patient roster for THIS organization —
+  // replace it entirely. Scoped deleteMany: without the organizationId
+  // filter this would wipe every other company's patient list too.
+  await db.patient.deleteMany({ where: { organizationId: session.organizationId } });
   await db.patient.createMany({
-    data: parsedRows.map((row) => ({ phone: row.phone, name: row.name, uploadBatchId: batch.id })),
+    data: parsedRows.map((row) => ({
+      organizationId: session.organizationId,
+      phone: row.phone,
+      name: row.name,
+      uploadBatchId: batch.id,
+    })),
   });
 
   await db.importBatch.update({ where: { id: batch.id }, data: { rowCount: parsedRows.length } });
@@ -116,32 +142,41 @@ export async function importPatients(
 }
 
 export async function createClinic(_prevState: ActionResult | null, formData: FormData): Promise<ActionResult> {
-  await assertRole(["ADMIN"]);
+  const session = await assertOrgRole(["ADMIN"]);
 
   const parsed = createClinicSchema.safeParse({ name: formData.get("name") });
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." };
   }
 
-  const existing = await db.clinic.findUnique({ where: { name: parsed.data.name } });
+  const existing = await db.clinic.findUnique({
+    where: { organizationId_name: { organizationId: session.organizationId, name: parsed.data.name } },
+  });
   if (existing) {
     return { ok: false, error: "A clinic with that name already exists." };
   }
 
-  await db.clinic.create({ data: { name: parsed.data.name } });
+  await db.clinic.create({ data: { organizationId: session.organizationId, name: parsed.data.name } });
   revalidatePath("/admin/clinics");
   return { ok: true };
 }
 
 export async function renameClinic(_prevState: ActionResult | null, formData: FormData): Promise<ActionResult> {
-  await assertRole(["ADMIN"]);
+  const session = await assertOrgRole(["ADMIN"]);
 
   const parsed = renameClinicSchema.safeParse({ id: formData.get("id"), name: formData.get("name") });
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." };
   }
 
-  await db.clinic.update({ where: { id: parsed.data.id }, data: { name: parsed.data.name } });
+  const result = await db.clinic.updateMany({
+    where: { id: parsed.data.id, organizationId: session.organizationId },
+    data: { name: parsed.data.name },
+  });
+  if (result.count === 0) {
+    return { ok: false, error: "Clinic not found." };
+  }
+
   revalidatePath("/admin/clinics");
   revalidatePath("/admin/entries");
   revalidatePath("/admin/dashboard");
@@ -149,17 +184,24 @@ export async function renameClinic(_prevState: ActionResult | null, formData: Fo
 }
 
 export async function toggleClinicActive(id: string, active: boolean): Promise<void> {
-  await assertRole(["ADMIN"]);
-  await db.clinic.update({ where: { id }, data: { active } });
+  const session = await assertOrgRole(["ADMIN"]);
+  await db.clinic.updateMany({ where: { id, organizationId: session.organizationId }, data: { active } });
   revalidatePath("/admin/clinics");
 }
 
 export async function createDoctor(_prevState: ActionResult | null, formData: FormData): Promise<ActionResult> {
-  await assertRole(["ADMIN"]);
+  const session = await assertOrgRole(["ADMIN"]);
 
   const parsed = createDoctorSchema.safeParse({ clinicId: formData.get("clinicId"), name: formData.get("name") });
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." };
+  }
+
+  const clinic = await db.clinic.findFirst({
+    where: { id: parsed.data.clinicId, organizationId: session.organizationId },
+  });
+  if (!clinic) {
+    return { ok: false, error: "Clinic not found." };
   }
 
   const existing = await db.doctor.findUnique({
@@ -169,27 +211,36 @@ export async function createDoctor(_prevState: ActionResult | null, formData: Fo
     return { ok: false, error: "A doctor with that name already exists at this clinic." };
   }
 
-  await db.doctor.create({ data: { clinicId: parsed.data.clinicId, name: parsed.data.name } });
+  await db.doctor.create({
+    data: { organizationId: session.organizationId, clinicId: parsed.data.clinicId, name: parsed.data.name },
+  });
   revalidatePath("/admin/doctors");
   return { ok: true };
 }
 
 export async function renameDoctor(_prevState: ActionResult | null, formData: FormData): Promise<ActionResult> {
-  await assertRole(["ADMIN"]);
+  const session = await assertOrgRole(["ADMIN"]);
 
   const parsed = renameDoctorSchema.safeParse({ id: formData.get("id"), name: formData.get("name") });
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." };
   }
 
-  await db.doctor.update({ where: { id: parsed.data.id }, data: { name: parsed.data.name } });
+  const result = await db.doctor.updateMany({
+    where: { id: parsed.data.id, organizationId: session.organizationId },
+    data: { name: parsed.data.name },
+  });
+  if (result.count === 0) {
+    return { ok: false, error: "Doctor not found." };
+  }
+
   revalidatePath("/admin/doctors");
   return { ok: true };
 }
 
 export async function toggleDoctorActive(id: string, active: boolean): Promise<void> {
-  await assertRole(["ADMIN"]);
-  await db.doctor.update({ where: { id }, data: { active } });
+  const session = await assertOrgRole(["ADMIN"]);
+  await db.doctor.updateMany({ where: { id, organizationId: session.organizationId }, data: { active } });
   revalidatePath("/admin/doctors");
 }
 
@@ -197,7 +248,7 @@ export async function createEmployee(
   _prevState: ActionResult | null,
   formData: FormData,
 ): Promise<ActionResult> {
-  await assertRole(["ADMIN"]);
+  const session = await assertOrgRole(["ADMIN"]);
 
   const parsed = createEmployeeSchema.safeParse({
     username: formData.get("username"),
@@ -211,6 +262,15 @@ export async function createEmployee(
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." };
   }
 
+  if (parsed.data.role === "CLINIC_OWNER") {
+    const clinic = await db.clinic.findFirst({
+      where: { id: parsed.data.clinicId, organizationId: session.organizationId },
+    });
+    if (!clinic) {
+      return { ok: false, error: "Clinic not found." };
+    }
+  }
+
   const existing = await db.user.findUnique({ where: { username: parsed.data.username } });
   if (existing) {
     return { ok: false, error: "That username is already taken." };
@@ -218,6 +278,7 @@ export async function createEmployee(
 
   await db.user.create({
     data: {
+      organizationId: session.organizationId,
       username: parsed.data.username,
       passwordHash: await hashPassword(parsed.data.password),
       name: parsed.data.name,
@@ -231,7 +292,7 @@ export async function createEmployee(
 }
 
 export async function toggleEmployeeActive(userId: string, active: boolean): Promise<void> {
-  await assertRole(["ADMIN"]);
-  await db.user.update({ where: { id: userId }, data: { active } });
+  const session = await assertOrgRole(["ADMIN"]);
+  await db.user.updateMany({ where: { id: userId, organizationId: session.organizationId }, data: { active } });
   revalidatePath("/admin/employees");
 }

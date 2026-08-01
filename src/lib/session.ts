@@ -6,8 +6,10 @@ export interface SessionData {
   userId?: string;
   role?: Role;
   name?: string;
-  // Only set for CLINIC_OWNER — every query that role runs is scoped to
-  // this clinic, server-side, never trusting a client-supplied clinicId.
+  // Set for every role except PLATFORM_ADMIN — every query scopes to this
+  // organization, server-side, never trusting a client-supplied value.
+  organizationId?: string;
+  // Only set for CLINIC_OWNER — narrows further to this one clinic.
   clinicId?: string;
 }
 

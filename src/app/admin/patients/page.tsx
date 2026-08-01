@@ -1,16 +1,19 @@
 import { db } from "@/lib/db";
+import { getSession } from "@/lib/session";
 import { Card } from "@/components/ui/Card";
 import { FileImportForm } from "@/components/admin/FileImportForm";
 import { importPatients } from "@/actions/adminActions";
 
 export default async function AdminPatientsPage() {
+  const session = await getSession();
+  const organizationId = session.organizationId as string;
   const batches = await db.importBatch.findMany({
-    where: { importType: "PATIENTS" },
+    where: { organizationId, importType: "PATIENTS" },
     orderBy: { createdAt: "desc" },
     include: { uploadedBy: true },
     take: 10,
   });
-  const patientCount = await db.patient.count();
+  const patientCount = await db.patient.count({ where: { organizationId } });
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">

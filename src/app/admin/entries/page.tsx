@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getSession } from "@/lib/session";
 import { Card } from "@/components/ui/Card";
 import { ClinicFilterBar } from "@/components/admin/ClinicFilterBar";
 import { PaymentEntriesTable } from "@/components/admin/PaymentEntriesTable";
@@ -9,11 +10,13 @@ export default async function AdminEntriesPage({
 }: {
   searchParams: Promise<{ [key: string]: string | undefined }>;
 }) {
+  const session = await getSession();
+  const organizationId = session.organizationId as string;
   const params = await searchParams;
-  const where = buildPaymentEntryWhere(params);
+  const where = buildPaymentEntryWhere(organizationId, params);
 
   const [clinics, entries] = await Promise.all([
-    db.clinic.findMany({ orderBy: { name: "asc" } }),
+    db.clinic.findMany({ where: { organizationId }, orderBy: { name: "asc" } }),
     db.paymentEntry.findMany({
       where,
       include: { clinic: true, doctor: true, collectedBy: true },

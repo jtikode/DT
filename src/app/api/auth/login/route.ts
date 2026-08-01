@@ -20,10 +20,16 @@ export async function POST(request: Request) {
 
   const { username, password } = parsed.data;
 
-  const user = await db.user.findUnique({ where: { username } });
+  const user = await db.user.findUnique({ where: { username }, include: { organization: true } });
 
   if (!user || !user.active) {
     return NextResponse.json({ error: "Invalid username or password." }, { status: 401 });
+  }
+
+  // A suspended company locks out every one of its users, regardless of
+  // their individual `active` flag.
+  if (user.organization && !user.organization.active) {
+    return NextResponse.json({ error: "This account's access has been suspended." }, { status: 401 });
   }
 
   const valid = await verifyPassword(password, user.passwordHash);
@@ -35,6 +41,7 @@ export async function POST(request: Request) {
   session.userId = user.id;
   session.role = user.role;
   session.name = user.name;
+  session.organizationId = user.organizationId ?? undefined;
   session.clinicId = user.clinicId ?? undefined;
   await session.save();
 

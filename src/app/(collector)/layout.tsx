@@ -1,11 +1,11 @@
-import { requireRole } from "@/lib/permissions";
+import { requireOrgRole } from "@/lib/permissions";
 import { AppHeader } from "@/components/AppHeader";
 import { ClinicNav } from "@/components/ClinicNav";
 
 export const dynamic = "force-dynamic";
 
 export default async function CollectorLayout({ children }: { children: React.ReactNode }) {
-  const session = await requireRole(["COLLECTOR"]);
+  const session = await requireOrgRole(["COLLECTOR"]);
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-100">

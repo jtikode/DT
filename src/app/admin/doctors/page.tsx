@@ -1,11 +1,14 @@
 import { db } from "@/lib/db";
+import { getSession } from "@/lib/session";
 import { Card } from "@/components/ui/Card";
 import { DoctorForm } from "@/components/admin/DoctorForm";
 import { RenameInline } from "@/components/admin/RenameInline";
 import { toggleDoctorActive, renameDoctor } from "@/actions/adminActions";
 
 export default async function AdminDoctorsPage() {
+  const session = await getSession();
   const clinics = await db.clinic.findMany({
+    where: { organizationId: session.organizationId as string },
     orderBy: { name: "asc" },
     include: { doctors: { orderBy: { name: "asc" } } },
   });

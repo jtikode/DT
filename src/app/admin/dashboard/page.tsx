@@ -1,21 +1,24 @@
 import { startOfDay, endOfDay } from "date-fns";
 import { db } from "@/lib/db";
+import { getSession } from "@/lib/session";
 import { Card } from "@/components/ui/Card";
 
 export default async function AdminDashboardPage() {
+  const session = await getSession();
+  const organizationId = session.organizationId as string;
   const today = new Date();
   const todayRange = { gte: startOfDay(today), lte: endOfDay(today) };
 
   const [clinics, clinicTotals, typeTotals] = await Promise.all([
-    db.clinic.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
+    db.clinic.findMany({ where: { organizationId, active: true }, orderBy: { name: "asc" } }),
     db.paymentEntry.groupBy({
       by: ["clinicId"],
-      where: { createdAt: todayRange },
+      where: { organizationId, createdAt: todayRange },
       _sum: { amount: true },
     }),
     db.paymentEntry.groupBy({
       by: ["paymentType"],
-      where: { createdAt: todayRange },
+      where: { organizationId, createdAt: todayRange },
       _sum: { amount: true },
     }),
   ]);

@@ -2,13 +2,13 @@ import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { buildPaymentEntryWhere } from "@/lib/entryFilters";
 import { buildEntriesWorkbookBuffer } from "@/lib/exportEntries";
-import { assertRole } from "@/lib/permissions";
+import { assertOrgRole } from "@/lib/permissions";
 
 export async function GET(request: NextRequest) {
-  await assertRole(["ADMIN"]);
+  const session = await assertOrgRole(["ADMIN"]);
 
   const params = Object.fromEntries(request.nextUrl.searchParams);
-  const where = buildPaymentEntryWhere(params);
+  const where = buildPaymentEntryWhere(session.organizationId, params);
 
   const entries = await db.paymentEntry.findMany({
     where,
