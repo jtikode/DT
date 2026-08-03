@@ -12,7 +12,8 @@ const db = new PrismaClient({ adapter });
 // serialized via JSON.stringify's default toJSON — the restore script parses
 // them back with `new Prisma.Decimal(...)` / `new Date(...)`.
 async function main() {
-  const [clinics, doctors, patients, users, paymentEntries, importBatches] = await Promise.all([
+  const [organizations, clinics, doctors, patients, users, paymentEntries, importBatches] = await Promise.all([
+    db.organization.findMany(),
     db.clinic.findMany(),
     db.doctor.findMany(),
     db.patient.findMany(),
@@ -23,6 +24,7 @@ async function main() {
 
   const backup = {
     takenAt: new Date().toISOString(),
+    organizations,
     clinics,
     doctors,
     patients,
@@ -41,7 +43,13 @@ async function main() {
   writeFileSync(filePath, JSON.stringify(backup, null, 2));
 
   const rowCount =
-    clinics.length + doctors.length + patients.length + users.length + paymentEntries.length + importBatches.length;
+    organizations.length +
+    clinics.length +
+    doctors.length +
+    patients.length +
+    users.length +
+    paymentEntries.length +
+    importBatches.length;
   console.log(`Backup written to ${filePath} (${rowCount} rows total).`);
   console.log(`FILE_PATH=${filePath}`);
 }

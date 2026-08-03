@@ -23,7 +23,7 @@ async function main() {
 
   console.log(`Restoring from ${filePath} (taken at ${data.takenAt}).`);
   console.log(
-    `This will DELETE everything currently in the database and replace it with ${data.paymentEntries.length} payment entries, ${data.users.length} users, ${data.clinics.length} clinics, ${data.doctors.length} doctors, ${data.patients.length} patients.`,
+    `This will DELETE everything currently in the database and replace it with ${data.organizations.length} organizations, ${data.paymentEntries.length} payment entries, ${data.users.length} users, ${data.clinics.length} clinics, ${data.doctors.length} doctors, ${data.patients.length} patients.`,
   );
 
   // Children first, then parents, mirroring FK dependency order in reverse.
@@ -33,7 +33,10 @@ async function main() {
   await db.doctor.deleteMany({});
   await db.user.deleteMany({});
   await db.clinic.deleteMany({});
+  await db.organization.deleteMany({});
 
+  // Organization first — everything else has a foreign key into it.
+  await db.organization.createMany({ data: data.organizations });
   await db.clinic.createMany({ data: data.clinics });
   await db.doctor.createMany({ data: data.doctors });
   await db.patient.createMany({ data: data.patients });
