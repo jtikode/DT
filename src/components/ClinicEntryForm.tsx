@@ -110,7 +110,7 @@ export function ClinicEntryForm({ clinics, doctors }: ClinicEntryFormProps) {
 
       <div>
         <label className="mb-1 block text-sm font-medium text-slate-700">Amount</label>
-        <Input name="amount" type="number" inputMode="decimal" step="0.01" placeholder="0.00" required />
+        <Input name="amount" type="number" inputMode="decimal" step="0.01" placeholder="e.g. 500" required />
         <p className="mt-1 text-xs text-slate-500">
           Made a mistake on a previous entry? Enter a negative amount here (e.g. -300) to cancel it out — it will
           show in red to the admin and clinic owner.
@@ -119,7 +119,7 @@ export function ClinicEntryForm({ clinics, doctors }: ClinicEntryFormProps) {
 
       <div>
         <label className="mb-1 block text-sm font-medium text-slate-700">Remark (optional)</label>
-        <Textarea name="remark" rows={2} placeholder="Any additional note" />
+        <Textarea name="remark" rows={2} placeholder="e.g. Follow-up visit next week" />
       </div>
 
       {state.error && <p className="text-sm font-medium text-red-600">{state.error}</p>}
@@ -127,7 +127,7 @@ export function ClinicEntryForm({ clinics, doctors }: ClinicEntryFormProps) {
         <p className="text-sm font-medium text-green-700">Saved — this entry is now locked and cannot be edited.</p>
       )}
 
-      <Button type="submit" disabled={pending} className="mt-2">
+      <Button type="submit" disabled={pending} loading={pending} className="mt-2">
         {pending ? "Saving..." : "Submit"}
       </Button>
     </form>

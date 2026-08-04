@@ -33,7 +33,7 @@ export function RecentEntries({ entries }: { entries: RecentEntry[] }) {
                 {entry.procedures.join(", ")}
               </p>
               {entry.remark && <p className="mt-1 text-slate-400">{entry.remark}</p>}
-              <p className="mt-1 text-xs text-slate-400">{entry.createdAt.toLocaleTimeString()}</p>
+              <p className="mt-1 text-xs text-slate-400">{entry.createdAt.toLocaleString()}</p>
             </div>
           );
         })}

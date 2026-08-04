@@ -54,7 +54,7 @@ export function PatientFields() {
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
           onFocus={() => setOpen(suggestions.length > 0)}
-          placeholder="Phone number"
+          placeholder="e.g. 9820012345"
           inputMode="tel"
           autoComplete="off"
         />
@@ -86,7 +86,7 @@ export function PatientFields() {
           name="patientName"
           value={patientName}
           onChange={(e) => setPatientName(e.target.value)}
-          placeholder="Patient name"
+          placeholder="e.g. Anita Kulkarni"
           required
           autoComplete="off"
         />

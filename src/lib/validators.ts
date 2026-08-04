@@ -17,8 +17,9 @@ export const createEmployeeSchema = z
     username: z.string().min(3, "Username must be at least 3 characters."),
     password: z.string().min(6, "Password must be at least 6 characters."),
     name: z.string().min(1, "Name is required."),
-    role: z.enum(["ADMIN", "CLINIC_OWNER", "COLLECTOR"]),
+    role: z.enum(["ADMIN", "CLINIC_OWNER", "COLLECTOR", "DOCTOR"]),
     clinicId: z.string().optional(),
+    doctorId: z.string().optional(),
   })
   .superRefine((data, ctx) => {
     if (data.role === "CLINIC_OWNER" && !data.clinicId) {
@@ -26,6 +27,13 @@ export const createEmployeeSchema = z
         code: "custom",
         path: ["clinicId"],
         message: "Select which clinic this owner belongs to.",
+      });
+    }
+    if (data.role === "DOCTOR" && !data.doctorId) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["doctorId"],
+        message: "Select which doctor this login belongs to.",
       });
     }
   });

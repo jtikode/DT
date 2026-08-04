@@ -113,7 +113,7 @@ export function EditEntryForm({ entry, clinics, doctors }: EditEntryFormProps) {
       {state.error && <p className="text-sm font-medium text-red-600">{state.error}</p>}
       {state.ok && <p className="text-sm font-medium text-green-700">Saved.</p>}
 
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" disabled={pending} loading={pending}>
         {pending ? "Saving..." : "Save changes"}
       </Button>
     </form>

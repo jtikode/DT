@@ -9,4 +9,5 @@ export const ROLE_HOME: Record<Role, string> = {
   COLLECTOR: "/entry",
   ADMIN: "/admin/dashboard",
   CLINIC_OWNER: "/owner/dashboard",
+  DOCTOR: "/doctor/dashboard",
 };

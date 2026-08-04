@@ -30,7 +30,7 @@ export function DoctorForm({ clinics }: { clinics: Array<{ id: string; name: str
         <label className="mb-1 block text-sm font-medium text-slate-700">Doctor name</label>
         <Input name="name" placeholder="e.g. Dr. Sharma" required />
       </div>
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" disabled={pending} loading={pending}>
         {pending ? "Adding..." : "Add doctor"}
       </Button>
       {state.error && <p className="text-sm font-medium text-red-600">{state.error}</p>}

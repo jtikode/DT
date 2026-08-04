@@ -3,7 +3,7 @@ import { getSession } from "@/lib/session";
 import { Card } from "@/components/ui/Card";
 import { DoctorForm } from "@/components/admin/DoctorForm";
 import { RenameInline } from "@/components/admin/RenameInline";
-import { toggleDoctorActive, renameDoctor } from "@/actions/adminActions";
+import { toggleDoctorActive, renameDoctor, toggleDoctorClinicVisibility } from "@/actions/adminActions";
 
 export default async function AdminDoctorsPage() {
   const session = await getSession();
@@ -28,6 +28,8 @@ export default async function AdminDoctorsPage() {
               <tr className="border-b border-slate-200 text-slate-500">
                 <th className="py-2 pr-4">Name</th>
                 <th className="py-2 pr-4">Status</th>
+                <th className="py-2 pr-4">Sees clinic total?</th>
+                <th className="py-2 pr-4"></th>
                 <th className="py-2 pr-4"></th>
                 <th className="py-2 pr-4"></th>
               </tr>
@@ -48,6 +50,22 @@ export default async function AdminDoctorsPage() {
                     </span>
                   </td>
                   <td className="py-2 pr-4">
+                    <form
+                      action={toggleDoctorClinicVisibility.bind(null, doctor.id, !doctor.canViewClinicTotal)}
+                    >
+                      <button
+                        type="submit"
+                        className={
+                          doctor.canViewClinicTotal
+                            ? "rounded-full bg-teal-100 px-2 py-1 text-xs font-semibold text-teal-700 hover:underline"
+                            : "rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-500 hover:underline"
+                        }
+                      >
+                        {doctor.canViewClinicTotal ? "On" : "Off"}
+                      </button>
+                    </form>
+                  </td>
+                  <td className="py-2 pr-4">
                     <RenameInline id={doctor.id} currentName={doctor.name} action={renameDoctor} />
                   </td>
                   <td className="py-2 pr-4">
@@ -61,7 +79,7 @@ export default async function AdminDoctorsPage() {
               ))}
               {clinic.doctors.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="py-4 text-center text-slate-400">
+                  <td colSpan={5} className="py-4 text-center text-slate-400">
                     No doctors yet at this clinic.
                   </td>
                 </tr>

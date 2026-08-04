@@ -43,6 +43,7 @@ export async function POST(request: Request) {
   session.name = user.name;
   session.organizationId = user.organizationId ?? undefined;
   session.clinicId = user.clinicId ?? undefined;
+  session.doctorId = user.doctorId ?? undefined;
   await session.save();
 
   return NextResponse.json({ redirectTo: ROLE_HOME[user.role] });

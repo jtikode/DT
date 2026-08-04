@@ -1,5 +1,6 @@
 import { requireOrgRole } from "@/lib/permissions";
 import { AppHeader } from "@/components/AppHeader";
+import { AppFooter } from "@/components/AppFooter";
 import { ClinicNav } from "@/components/ClinicNav";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +13,7 @@ export default async function CollectorLayout({ children }: { children: React.Re
       <AppHeader title="Clinic Collector" name={session.name ?? ""} />
       <ClinicNav />
       <main className="flex-1 p-4 sm:p-6">{children}</main>
+      <AppFooter />
     </div>
   );
 }

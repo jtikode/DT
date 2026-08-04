@@ -11,6 +11,9 @@ export interface SessionData {
   organizationId?: string;
   // Only set for CLINIC_OWNER — narrows further to this one clinic.
   clinicId?: string;
+  // Only set for DOCTOR — narrows every query that role can run to this one
+  // Doctor row's own entries.
+  doctorId?: string;
 }
 
 const sessionOptions = {

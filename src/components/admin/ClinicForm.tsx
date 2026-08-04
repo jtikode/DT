@@ -14,9 +14,9 @@ export function ClinicForm() {
     <form action={formAction} className="flex flex-col gap-3 sm:flex-row sm:items-end">
       <div className="flex-1">
         <label className="mb-1 block text-sm font-medium text-slate-700">Clinic name</label>
-        <Input name="name" placeholder="e.g. Drishyam Andheri" required />
+        <Input name="name" placeholder="e.g. Andheri West Branch" required />
       </div>
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" disabled={pending} loading={pending}>
         {pending ? "Adding..." : "Add clinic"}
       </Button>
       {state.error && <p className="text-sm font-medium text-red-600">{state.error}</p>}

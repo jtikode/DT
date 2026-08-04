@@ -1,6 +1,7 @@
 import { requireOrgRole } from "@/lib/permissions";
 import { db } from "@/lib/db";
 import { AppHeader } from "@/components/AppHeader";
+import { AppFooter } from "@/components/AppFooter";
 import { OwnerNav } from "@/components/owner/OwnerNav";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,7 @@ export default async function OwnerLayout({ children }: { children: React.ReactN
       <AppHeader title={clinic ? `${clinic.name} — Owner` : "Clinic Owner"} name={session.name ?? ""} />
       <OwnerNav />
       <main className="flex-1 p-4 sm:p-6">{children}</main>
+      <AppFooter />
     </div>
   );
 }

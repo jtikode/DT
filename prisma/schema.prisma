@@ -15,6 +15,10 @@ enum Role {
   ADMIN
   CLINIC_OWNER
   COLLECTOR
+  // Scoped to exactly one Doctor row via User.doctorId — sees only their own
+  // Cash/GPay collections (today + historical), plus their clinic's
+  // today-total only if that Doctor's canViewClinicTotal flag is on.
+  DOCTOR
 }
 
 enum PaymentType {
@@ -51,11 +55,14 @@ model User {
   // Only set for CLINIC_OWNER — scopes every query that role can run to this
   // one clinic. Unused for ADMIN/COLLECTOR/PLATFORM_ADMIN.
   clinicId     String?
+  // Only set for DOCTOR — a 1:1 link to the Doctor row this login represents.
+  doctorId     String?  @unique
   active       Boolean  @default(true)
   createdAt    DateTime @default(now())
 
   organization   Organization?  @relation(fields: [organizationId], references: [id])
   clinic         Clinic?        @relation(fields: [clinicId], references: [id])
+  doctorAccount  Doctor?        @relation(fields: [doctorId], references: [id])
   paymentEntries PaymentEntry[]
   importBatches  ImportBatch[]
 
@@ -88,11 +95,16 @@ model Doctor {
   clinicId       String
   name           String
   active         Boolean  @default(true)
+  // Admin-controlled toggle: when true, this doctor's own DOCTOR-role login
+  // (if one exists) additionally sees their clinic's today-total, on top of
+  // their own Cash/GPay collections which are always visible to them.
+  canViewClinicTotal Boolean @default(false)
   createdAt      DateTime @default(now())
 
   organization Organization   @relation(fields: [organizationId], references: [id])
   clinic       Clinic         @relation(fields: [clinicId], references: [id])
   entries      PaymentEntry[]
+  loginUser    User?
 
   @@unique([clinicId, name])
   @@index([organizationId])
@@ -107,6 +119,13 @@ model Patient {
   organizationId String
   phone          String
   name           String
+  // Optional demographic/identifier fields, populated only via the admin's
+  // patient import/export — never entered or edited from the collector's
+  // entry form, which only ever reads phone+name for its autocomplete.
+  patientCode    String?
+  address        String?
+  age            Int?
+  sex            String?
   uploadBatchId  String
   importedAt     DateTime @default(now())
 

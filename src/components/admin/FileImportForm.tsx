@@ -34,7 +34,7 @@ export function FileImportForm({
         required
         className="min-h-14 flex-1 rounded-xl border-2 border-dashed border-slate-300 px-4 py-3 text-sm"
       />
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" disabled={pending} loading={pending}>
         {pending ? "Uploading..." : buttonLabel}
       </Button>
 

@@ -18,18 +18,18 @@ export function OrganizationForm() {
       </div>
       <div>
         <label className="mb-1 block text-xs font-medium text-slate-500">Admin&apos;s name</label>
-        <Input name="adminName" required />
+        <Input name="adminName" placeholder="e.g. Rohan Mehta" required />
       </div>
       <div>
         <label className="mb-1 block text-xs font-medium text-slate-500">Admin username</label>
-        <Input name="adminUsername" required />
+        <Input name="adminUsername" placeholder="e.g. rohan.admin" required />
       </div>
       <div>
         <label className="mb-1 block text-xs font-medium text-slate-500">Admin password</label>
-        <Input name="adminPassword" type="password" required />
+        <Input name="adminPassword" type="password" placeholder="min. 6 characters" required />
       </div>
       <div className="flex items-end">
-        <Button type="submit" disabled={pending} className="w-full">
+        <Button type="submit" disabled={pending} loading={pending} className="w-full">
           {pending ? "Creating..." : "Create company"}
         </Button>
       </div>

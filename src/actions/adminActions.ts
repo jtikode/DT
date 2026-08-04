@@ -84,6 +84,10 @@ export async function updatePaymentEntry(
 const PATIENT_ALIASES = {
   phone: ["phone", "phone number", "mobile", "contact"],
   name: ["name", "patient name", "patient"],
+  patientCode: ["patient code", "code", "patient id", "id"],
+  address: ["address"],
+  age: ["age"],
+  sex: ["sex", "gender"],
 };
 
 export async function importPatients(
@@ -100,12 +104,27 @@ export async function importPatients(
   const buffer = await file.arrayBuffer();
   const rows = parseSpreadsheet(file.name, buffer);
 
-  const parsedRows: Array<{ phone: string; name: string }> = [];
+  const parsedRows: Array<{
+    phone: string;
+    name: string;
+    patientCode?: string;
+    address?: string;
+    age?: number;
+    sex?: string;
+  }> = [];
   for (const row of rows) {
     const phone = findColumn(row, PATIENT_ALIASES.phone);
     const name = findColumn(row, PATIENT_ALIASES.name);
     if (!phone || !name) continue;
-    parsedRows.push({ phone, name });
+    const age = findColumn(row, PATIENT_ALIASES.age);
+    parsedRows.push({
+      phone,
+      name,
+      patientCode: findColumn(row, PATIENT_ALIASES.patientCode),
+      address: findColumn(row, PATIENT_ALIASES.address),
+      age: age && !Number.isNaN(Number(age)) ? Number(age) : undefined,
+      sex: findColumn(row, PATIENT_ALIASES.sex),
+    });
   }
 
   if (parsedRows.length === 0) {
@@ -131,6 +150,10 @@ export async function importPatients(
       organizationId: session.organizationId,
       phone: row.phone,
       name: row.name,
+      patientCode: row.patientCode,
+      address: row.address,
+      age: row.age,
+      sex: row.sex,
       uploadBatchId: batch.id,
     })),
   });
@@ -138,6 +161,7 @@ export async function importPatients(
   await db.importBatch.update({ where: { id: batch.id }, data: { rowCount: parsedRows.length } });
 
   revalidatePath("/admin/patients");
+  revalidatePath("/admin/patients/import");
   return { ok: true, rowCount: parsedRows.length };
 }
 
@@ -244,6 +268,16 @@ export async function toggleDoctorActive(id: string, active: boolean): Promise<v
   revalidatePath("/admin/doctors");
 }
 
+export async function toggleDoctorClinicVisibility(id: string, canViewClinicTotal: boolean): Promise<void> {
+  const session = await assertOrgRole(["ADMIN"]);
+  await db.doctor.updateMany({
+    where: { id, organizationId: session.organizationId },
+    data: { canViewClinicTotal },
+  });
+  revalidatePath("/admin/doctors");
+  revalidatePath("/doctor/dashboard");
+}
+
 export async function createEmployee(
   _prevState: ActionResult | null,
   formData: FormData,
@@ -256,6 +290,7 @@ export async function createEmployee(
     name: formData.get("name"),
     role: formData.get("role"),
     clinicId: formData.get("clinicId") || undefined,
+    doctorId: formData.get("doctorId") || undefined,
   });
 
   if (!parsed.success) {
@@ -268,6 +303,19 @@ export async function createEmployee(
     });
     if (!clinic) {
       return { ok: false, error: "Clinic not found." };
+    }
+  }
+
+  if (parsed.data.role === "DOCTOR") {
+    const doctor = await db.doctor.findFirst({
+      where: { id: parsed.data.doctorId, organizationId: session.organizationId },
+    });
+    if (!doctor) {
+      return { ok: false, error: "Doctor not found." };
+    }
+    const existingLogin = await db.user.findUnique({ where: { doctorId: parsed.data.doctorId } });
+    if (existingLogin) {
+      return { ok: false, error: "That doctor already has a login." };
     }
   }
 
@@ -284,6 +332,7 @@ export async function createEmployee(
       name: parsed.data.name,
       role: parsed.data.role,
       clinicId: parsed.data.role === "CLINIC_OWNER" ? parsed.data.clinicId : undefined,
+      doctorId: parsed.data.role === "DOCTOR" ? parsed.data.doctorId : undefined,
     },
   });
 

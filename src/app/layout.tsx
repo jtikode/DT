@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Drishyam Clinic Payment Tracker",
-  description: "Payment collection tracker for Drishyam clinics",
+  title: "MedPilot",
+  description: "Clinic payment & collections platform",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
