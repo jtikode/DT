@@ -156,6 +156,11 @@ model PaymentEntry {
   remark         String?
   collectedById  String
   createdAt      DateTime    @default(now())
+  // Client-generated idempotency key, only set for entries submitted via the
+  // offline sync queue (see /api/entries/create). Lets a retried sync after
+  // a dropped connection resolve to "already saved" instead of duplicating
+  // the entry.
+  clientId       String?     @unique
 
   organization Organization @relation(fields: [organizationId], references: [id])
   clinic       Clinic       @relation(fields: [clinicId], references: [id])

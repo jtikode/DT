@@ -25,11 +25,16 @@ export function PatientFields() {
     if (!looksLikePhone) return;
 
     const timeout = setTimeout(async () => {
-      const res = await fetch(`/api/patients/search?q=${encodeURIComponent(phone)}`);
-      if (!res.ok) return;
-      const data: PatientSuggestion[] = await res.json();
-      setSuggestions(data);
-      setOpen(data.length > 0);
+      try {
+        const res = await fetch(`/api/patients/search?q=${encodeURIComponent(phone)}`);
+        if (!res.ok) return;
+        const data: PatientSuggestion[] = await res.json();
+        setSuggestions(data);
+        setOpen(data.length > 0);
+      } catch {
+        // Offline or the request otherwise failed — the phone field still
+        // works as plain free text, it just won't suggest a saved name.
+      }
     }, 300);
 
     return () => clearTimeout(timeout);

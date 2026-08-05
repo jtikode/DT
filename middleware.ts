@@ -21,6 +21,7 @@ const ROLE_PREFIX: Record<string, string> = {
   "/entry": "COLLECTOR",
   "/summary": "COLLECTOR",
   "/api/patients": "COLLECTOR",
+  "/api/entries": "COLLECTOR",
 };
 
 export async function middleware(request: NextRequest) {
@@ -56,5 +57,6 @@ export const config = {
     "/entry/:path*",
     "/summary/:path*",
     "/api/patients/:path*",
+    "/api/entries/:path*",
   ],
 };

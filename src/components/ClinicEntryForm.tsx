@@ -1,7 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { createPaymentEntry } from "@/actions/entryActions";
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { paymentEntrySchema } from "@/lib/validators";
+import { queueEntry } from "@/lib/offlineQueue";
 import { Select } from "@/components/ui/Select";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
@@ -9,39 +11,93 @@ import { Button } from "@/components/ui/Button";
 import { PatientFields } from "@/components/PatientFields";
 import { ProcedureTags } from "@/components/ProcedureTags";
 
-const initialState = { ok: false, error: undefined };
-
 interface ClinicEntryFormProps {
   clinics: Array<{ id: string; name: string }>;
   doctors: Array<{ id: string; name: string; clinicId: string }>;
 }
 
+type Status = { kind: "idle" } | { kind: "saved" } | { kind: "offline" } | { kind: "error"; message: string };
+
 export function ClinicEntryForm({ clinics, doctors }: ClinicEntryFormProps) {
-  const [state, formAction, pending] = useActionState(createPaymentEntry, initialState);
+  const router = useRouter();
+  const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [submitting, setSubmitting] = useState(false);
   const [paymentType, setPaymentType] = useState<"CASH" | "GPAY">("CASH");
   const [clinicId, setClinicId] = useState("");
   // Bumping this key remounts the whole form (clearing every field, incl.
   // PatientFields/ProcedureTags own internal state) after each successful,
   // now-locked submission.
   const [formKey, setFormKey] = useState(0);
-  // Tracks whether we've already reacted to the current state.ok=true, so the
-  // reset below runs once per successful submission — done during render
-  // (React's documented pattern for "adjusting state when a value changes"),
-  // not in an effect.
-  const [handledOk, setHandledOk] = useState(state.ok);
-  if (state.ok !== handledOk) {
-    setHandledOk(state.ok);
-    if (state.ok) {
-      setPaymentType("CASH");
-      setClinicId("");
-      setFormKey((k) => k + 1);
-    }
-  }
 
   const doctorsForClinic = doctors.filter((d) => d.clinicId === clinicId);
 
+  function resetForm() {
+    setPaymentType("CASH");
+    setClinicId("");
+    setFormKey((k) => k + 1);
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const formData = new FormData(event.currentTarget);
+    const parsed = paymentEntrySchema.safeParse({
+      clinicId: formData.get("clinicId"),
+      doctorId: formData.get("doctorId"),
+      patientName: formData.get("patientName"),
+      phone: formData.get("phone") || undefined,
+      paymentType: formData.get("paymentType"),
+      procedures: formData.getAll("procedures"),
+      amount: formData.get("amount"),
+      remark: formData.get("remark") || undefined,
+    });
+
+    if (!parsed.success) {
+      setStatus({ kind: "error", message: parsed.error.issues[0]?.message ?? "Please check the details." });
+      return;
+    }
+
+    // Offline entirely — skip the network round-trip and queue immediately.
+    if (!navigator.onLine) {
+      queueEntry(parsed.data);
+      setStatus({ kind: "offline" });
+      resetForm();
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/entries/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(parsed.data),
+      });
+      const data = await res.json().catch(() => null);
+
+      if (res.ok && data?.ok) {
+        setStatus({ kind: "saved" });
+        resetForm();
+        // Server Actions auto-refresh the RSC tree on success; a plain
+        // fetch() doesn't, so "Recent Entries" would otherwise stay stale
+        // until the next full navigation.
+        router.refresh();
+      } else {
+        setStatus({ kind: "error", message: data?.error ?? "Something went wrong. Please try again." });
+      }
+    } catch {
+      // navigator.onLine said we had a connection but the request still
+      // failed (flaky wifi dropping mid-request) — don't lose the entry,
+      // queue it the same way a fully-offline submit would be.
+      queueEntry(parsed.data);
+      setStatus({ kind: "offline" });
+      resetForm();
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
-    <form key={formKey} action={formAction} className="flex flex-col gap-4">
+    <form key={formKey} onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div>
         <label className="mb-1 block text-sm font-medium text-slate-700">Clinic</label>
         <Select name="clinicId" required value={clinicId} onChange={(e) => setClinicId(e.target.value)}>
@@ -122,13 +178,18 @@ export function ClinicEntryForm({ clinics, doctors }: ClinicEntryFormProps) {
         <Textarea name="remark" rows={2} placeholder="e.g. Follow-up visit next week" />
       </div>
 
-      {state.error && <p className="text-sm font-medium text-red-600">{state.error}</p>}
-      {state.ok && (
+      {status.kind === "error" && <p className="text-sm font-medium text-red-600">{status.message}</p>}
+      {status.kind === "saved" && (
         <p className="text-sm font-medium text-green-700">Saved — this entry is now locked and cannot be edited.</p>
       )}
+      {status.kind === "offline" && (
+        <p className="text-sm font-medium text-amber-700">
+          Saved on this device — you&apos;re offline, so it will sync automatically once you&apos;re back online.
+        </p>
+      )}
 
-      <Button type="submit" disabled={pending} loading={pending} className="mt-2">
-        {pending ? "Saving..." : "Submit"}
+      <Button type="submit" disabled={submitting} loading={submitting} className="mt-2">
+        {submitting ? "Saving..." : "Submit"}
       </Button>
     </form>
   );
