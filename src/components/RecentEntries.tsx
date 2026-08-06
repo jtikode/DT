@@ -29,7 +29,7 @@ export function RecentEntries({ entries }: { entries: RecentEntry[] }) {
                 </span>
               </div>
               <p className="mt-1 text-slate-500">
-                Dr. {entry.doctor.name} · {entry.paymentType === "CASH" ? "Cash" : "GPay"} ·{" "}
+                {entry.doctor.name} · {entry.paymentType === "CASH" ? "Cash" : "GPay"} ·{" "}
                 {entry.procedures.join(", ")}
               </p>
               {entry.remark && <p className="mt-1 text-slate-400">{entry.remark}</p>}
