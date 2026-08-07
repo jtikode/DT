@@ -131,6 +131,18 @@ export async function importPatients(
     return { ok: false, error: "No phone/name rows could be read from that file." };
   }
 
+  // Real patient lists routinely contain the same phone number more than
+  // once (shared family phones, re-exported rows, etc). Patient.phone is
+  // unique per organization, so keep only the first occurrence here rather
+  // than letting a duplicate anywhere in a multi-thousand-row file abort
+  // the whole import.
+  const seenPhones = new Set<string>();
+  const dedupedRows = parsedRows.filter((row) => {
+    if (seenPhones.has(row.phone)) return false;
+    seenPhones.add(row.phone);
+    return true;
+  });
+
   const batch = await db.importBatch.create({
     data: {
       organizationId: session.organizationId,
@@ -145,8 +157,8 @@ export async function importPatients(
   // replace it entirely. Scoped deleteMany: without the organizationId
   // filter this would wipe every other company's patient list too.
   await db.patient.deleteMany({ where: { organizationId: session.organizationId } });
-  await db.patient.createMany({
-    data: parsedRows.map((row) => ({
+  const created = await db.patient.createMany({
+    data: dedupedRows.map((row) => ({
       organizationId: session.organizationId,
       phone: row.phone,
       name: row.name,
@@ -156,13 +168,16 @@ export async function importPatients(
       sex: row.sex,
       uploadBatchId: batch.id,
     })),
+    // Defensive backstop on top of the in-code dedupe above, in case two
+    // differently-formatted phone values still collide once normalized.
+    skipDuplicates: true,
   });
 
-  await db.importBatch.update({ where: { id: batch.id }, data: { rowCount: parsedRows.length } });
+  await db.importBatch.update({ where: { id: batch.id }, data: { rowCount: created.count } });
 
   revalidatePath("/admin/patients");
   revalidatePath("/admin/patients/import");
-  return { ok: true, rowCount: parsedRows.length };
+  return { ok: true, rowCount: created.count };
 }
 
 export async function createClinic(_prevState: ActionResult | null, formData: FormData): Promise<ActionResult> {
