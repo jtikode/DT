@@ -71,7 +71,7 @@ export function EmployeeForm({
             </option>
             {doctors.map((d) => (
               <option key={d.id} value={d.id}>
-                {d.clinicName} — {d.name}
+                {d.clinicName} {d.name}
               </option>
             ))}
           </Select>

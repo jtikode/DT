@@ -56,15 +56,15 @@ export default async function AdminDashboardPage() {
     <div className="mx-auto max-w-5xl space-y-6">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Card className="text-center">
-          <p className="text-sm font-medium text-slate-500">Today — Cash</p>
+          <p className="text-sm font-medium text-slate-500">Today Cash</p>
           <p className="mt-1 text-2xl font-bold text-slate-900">₹{cashTotal.toLocaleString("en-IN")}</p>
         </Card>
         <Card className="text-center">
-          <p className="text-sm font-medium text-slate-500">Today — GPay</p>
+          <p className="text-sm font-medium text-slate-500">Today GPay</p>
           <p className="mt-1 text-2xl font-bold text-slate-900">₹{gpayTotal.toLocaleString("en-IN")}</p>
         </Card>
         <Card className="text-center !bg-slate-900">
-          <p className="text-sm font-medium text-slate-300">Today — Total</p>
+          <p className="text-sm font-medium text-slate-300">Today Total</p>
           <p className="mt-1 text-2xl font-bold text-white">₹{(cashTotal + gpayTotal).toLocaleString("en-IN")}</p>
         </Card>
       </div>
