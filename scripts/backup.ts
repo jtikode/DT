@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync, readdirSync, statSync, unlinkSync } from "nod
 import { join } from "node:path";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { uploadBackupToDrive } from "./driveUpload";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL as string });
 const db = new PrismaClient({ adapter });
@@ -54,6 +55,10 @@ async function main() {
     importBatches.length;
   console.log(`Backup written to ${filePath} (${rowCount} rows total).`);
   console.log(`FILE_PATH=${filePath}`);
+
+  // Second, offsite copy — survives even if this machine is lost. No-ops
+  // cleanly if the Drive service account key isn't set up.
+  await uploadBackupToDrive(filePath, fileName);
 
   // Prune old backups so a daily-run schedule doesn't grow this folder
   // forever — keeps a rolling window instead of every backup ever taken.
