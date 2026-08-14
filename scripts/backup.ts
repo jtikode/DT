@@ -1,11 +1,13 @@
 import "dotenv/config";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync, readdirSync, statSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL as string });
 const db = new PrismaClient({ adapter });
+
+const RETENTION_DAYS = 30;
 
 // Full logical export of every table, in an order that a restore script can
 // safely replay (parents before children). Prisma's Decimal/Date fields are
@@ -52,6 +54,20 @@ async function main() {
     importBatches.length;
   console.log(`Backup written to ${filePath} (${rowCount} rows total).`);
   console.log(`FILE_PATH=${filePath}`);
+
+  // Prune old backups so a daily-run schedule doesn't grow this folder
+  // forever — keeps a rolling window instead of every backup ever taken.
+  const cutoff = Date.now() - RETENTION_DAYS * 24 * 60 * 60 * 1000;
+  let pruned = 0;
+  for (const entry of readdirSync(dir)) {
+    if (!entry.startsWith("backup-") || !entry.endsWith(".json")) continue;
+    const entryPath = join(dir, entry);
+    if (statSync(entryPath).mtimeMs < cutoff) {
+      unlinkSync(entryPath);
+      pruned++;
+    }
+  }
+  if (pruned > 0) console.log(`Pruned ${pruned} backup(s) older than ${RETENTION_DAYS} days.`);
 }
 
 main()

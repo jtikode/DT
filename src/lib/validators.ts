@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const PROCEDURE_TAGS = [
   "Consultation",
+  "Follow Up",
   "Dressing",
   "Surgery",
   "Chemotherapy",
