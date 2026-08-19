@@ -12,18 +12,30 @@ export interface DailyTotal {
  * with every day present even if it had zero entries — recharts needs a
  * contiguous x-axis, not just the days that happened to have data.
  */
-export async function getDailyCollectionTotals(organizationId: string, days = 14): Promise<DailyTotal[]> {
+export async function getDailyCollectionTotals(
+  organizationId: string,
+  days = 14,
+  clinicId?: string,
+): Promise<DailyTotal[]> {
   const since = new Date();
   since.setDate(since.getDate() - (days - 1));
   since.setHours(0, 0, 0, 0);
 
-  const rows = await db.$queryRaw<Array<{ day: Date; paymentType: string; total: string }>>`
-    SELECT date_trunc('day', "createdAt") as day, "paymentType", SUM(amount)::text as total
-    FROM "PaymentEntry"
-    WHERE "organizationId" = ${organizationId} AND "createdAt" >= ${since}
-    GROUP BY day, "paymentType"
-    ORDER BY day ASC
-  `;
+  const rows = clinicId
+    ? await db.$queryRaw<Array<{ day: Date; paymentType: string; total: string }>>`
+        SELECT date_trunc('day', "createdAt") as day, "paymentType", SUM(amount)::text as total
+        FROM "PaymentEntry"
+        WHERE "organizationId" = ${organizationId} AND "clinicId" = ${clinicId} AND "createdAt" >= ${since}
+        GROUP BY day, "paymentType"
+        ORDER BY day ASC
+      `
+    : await db.$queryRaw<Array<{ day: Date; paymentType: string; total: string }>>`
+        SELECT date_trunc('day', "createdAt") as day, "paymentType", SUM(amount)::text as total
+        FROM "PaymentEntry"
+        WHERE "organizationId" = ${organizationId} AND "createdAt" >= ${since}
+        GROUP BY day, "paymentType"
+        ORDER BY day ASC
+      `;
 
   const map = new Map<string, { cash: number; gpay: number }>();
   for (let i = 0; i < days; i++) {

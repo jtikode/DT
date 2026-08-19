@@ -2,6 +2,8 @@ import { startOfDay, endOfDay } from "date-fns";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { Card } from "@/components/ui/Card";
+import { DashboardCharts } from "@/components/admin/DashboardCharts";
+import { getDailyCollectionTotals } from "@/lib/dashboardCharts";
 
 export default async function DoctorDashboardPage() {
   const session = await getSession();
@@ -19,30 +21,51 @@ export default async function DoctorDashboardPage() {
     include: { clinic: true },
   });
 
-  const [myTotals, clinicTotals, todaysEntries] = await Promise.all([
-    db.paymentEntry.groupBy({
-      by: ["paymentType"],
-      where: { organizationId, doctorId, createdAt: todayRange },
-      _sum: { amount: true },
-    }),
-    doctor?.canViewClinicTotal
-      ? db.paymentEntry.groupBy({
-          by: ["paymentType"],
-          where: { organizationId, clinicId: doctor.clinicId, createdAt: todayRange },
-          _sum: { amount: true },
-        })
-      : Promise.resolve(null),
-    db.paymentEntry.findMany({
-      where: { organizationId, doctorId, createdAt: todayRange },
-      orderBy: { createdAt: "desc" },
-    }),
-  ]);
+  const showCharts = doctor?.clinic.showChartsToDoctors ?? false;
+
+  const [myTotals, clinicTotals, todaysEntries, clinicDoctors, dailyTotals, clinicDoctorTypeTotals] =
+    await Promise.all([
+      db.paymentEntry.groupBy({
+        by: ["paymentType"],
+        where: { organizationId, doctorId, createdAt: todayRange },
+        _sum: { amount: true },
+      }),
+      doctor?.canViewClinicTotal
+        ? db.paymentEntry.groupBy({
+            by: ["paymentType"],
+            where: { organizationId, clinicId: doctor.clinicId, createdAt: todayRange },
+            _sum: { amount: true },
+          })
+        : Promise.resolve(null),
+      db.paymentEntry.findMany({
+        where: { organizationId, doctorId, createdAt: todayRange },
+        orderBy: { createdAt: "desc" },
+      }),
+      showCharts && doctor
+        ? db.doctor.findMany({ where: { clinicId: doctor.clinicId, active: true }, orderBy: { name: "asc" } })
+        : Promise.resolve([]),
+      showCharts && doctor ? getDailyCollectionTotals(organizationId, 14, doctor.clinicId) : Promise.resolve([]),
+      showCharts && doctor
+        ? db.paymentEntry.groupBy({
+            by: ["doctorId", "paymentType"],
+            where: { organizationId, clinicId: doctor.clinicId, createdAt: todayRange },
+            _sum: { amount: true },
+          })
+        : Promise.resolve([]),
+    ]);
 
   const cashTotal = Number(myTotals.find((t) => t.paymentType === "CASH")?._sum.amount ?? 0);
   const gpayTotal = Number(myTotals.find((t) => t.paymentType === "GPAY")?._sum.amount ?? 0);
 
   const clinicCash = clinicTotals ? Number(clinicTotals.find((t) => t.paymentType === "CASH")?._sum.amount ?? 0) : 0;
   const clinicGpay = clinicTotals ? Number(clinicTotals.find((t) => t.paymentType === "GPAY")?._sum.amount ?? 0) : 0;
+
+  const doctorCash = new Map<string, number>();
+  const doctorGpay = new Map<string, number>();
+  for (const row of clinicDoctorTypeTotals) {
+    const amount = Number(row._sum.amount ?? 0);
+    (row.paymentType === "CASH" ? doctorCash : doctorGpay).set(row.doctorId, amount);
+  }
 
   // Enrich with the imported patient roster (address/age/sex) when the
   // entry's phone matches a known patient — PaymentEntry only ever stores
@@ -83,6 +106,29 @@ export default async function DoctorDashboardPage() {
             Cash ₹{clinicCash.toLocaleString("en-IN")} · GPay ₹{clinicGpay.toLocaleString("en-IN")}
           </p>
         </Card>
+      )}
+
+      {showCharts && doctor && (
+        <>
+          <DashboardCharts data={dailyTotals} />
+          <Card>
+            <h2 className="mb-3 text-sm font-bold text-slate-500">{doctor.clinic.name} Doctor-wise (Today)</h2>
+            <div className="flex flex-col gap-2">
+              {clinicDoctors.map((d) => {
+                const dCash = doctorCash.get(d.id) ?? 0;
+                const dGpay = doctorGpay.get(d.id) ?? 0;
+                return (
+                  <div key={d.id} className="flex items-center justify-between text-sm">
+                    <span className="font-medium text-slate-700">{d.name}</span>
+                    <span className="text-slate-500">
+                      Cash ₹{dCash.toLocaleString("en-IN")} · GPay ₹{dGpay.toLocaleString("en-IN")}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+        </>
       )}
 
       <Card>

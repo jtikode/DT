@@ -228,6 +228,16 @@ export async function toggleClinicActive(id: string, active: boolean): Promise<v
   revalidatePath("/admin/clinics");
 }
 
+export async function toggleClinicChartsVisibility(id: string, showChartsToDoctors: boolean): Promise<void> {
+  const session = await assertOrgRole(["ADMIN"]);
+  await db.clinic.updateMany({
+    where: { id, organizationId: session.organizationId },
+    data: { showChartsToDoctors },
+  });
+  revalidatePath("/admin/clinics");
+  revalidatePath("/doctor/dashboard");
+}
+
 export async function createDoctor(_prevState: ActionResult | null, formData: FormData): Promise<ActionResult> {
   const session = await assertOrgRole(["ADMIN"]);
 

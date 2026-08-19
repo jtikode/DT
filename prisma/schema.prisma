@@ -75,6 +75,10 @@ model Clinic {
   organizationId String
   name           String
   active         Boolean  @default(true)
+  // Admin-controlled: when true, every doctor at this clinic sees the daily
+  // collection chart and doctor-wise bifurcation on their dashboard, not
+  // just their own totals.
+  showChartsToDoctors Boolean  @default(false)
   createdAt      DateTime @default(now())
 
   organization Organization @relation(fields: [organizationId], references: [id])

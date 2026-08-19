@@ -3,7 +3,7 @@ import { getSession } from "@/lib/session";
 import { Card } from "@/components/ui/Card";
 import { ClinicForm } from "@/components/admin/ClinicForm";
 import { RenameInline } from "@/components/admin/RenameInline";
-import { toggleClinicActive, renameClinic } from "@/actions/adminActions";
+import { toggleClinicActive, toggleClinicChartsVisibility, renameClinic } from "@/actions/adminActions";
 
 export default async function AdminClinicsPage() {
   const session = await getSession();
@@ -26,6 +26,7 @@ export default async function AdminClinicsPage() {
             <tr className="border-b border-slate-200 text-slate-500">
               <th className="py-2 pr-4">Name</th>
               <th className="py-2 pr-4">Status</th>
+              <th className="py-2 pr-4">Charts visible to doctors</th>
               <th className="py-2 pr-4"></th>
               <th className="py-2 pr-4"></th>
             </tr>
@@ -46,6 +47,20 @@ export default async function AdminClinicsPage() {
                   </span>
                 </td>
                 <td className="py-2 pr-4">
+                  <form action={toggleClinicChartsVisibility.bind(null, clinic.id, !clinic.showChartsToDoctors)}>
+                    <button
+                      type="submit"
+                      className={
+                        clinic.showChartsToDoctors
+                          ? "rounded-full bg-teal-100 px-2 py-1 text-xs font-semibold text-teal-700"
+                          : "rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-500"
+                      }
+                    >
+                      {clinic.showChartsToDoctors ? "On" : "Off"}
+                    </button>
+                  </form>
+                </td>
+                <td className="py-2 pr-4">
                   <RenameInline id={clinic.id} currentName={clinic.name} action={renameClinic} />
                 </td>
                 <td className="py-2 pr-4">
@@ -59,7 +74,7 @@ export default async function AdminClinicsPage() {
             ))}
             {clinics.length === 0 && (
               <tr>
-                <td colSpan={4} className="py-4 text-center text-slate-400">
+                <td colSpan={5} className="py-4 text-center text-slate-400">
                   No clinics yet.
                 </td>
               </tr>
