@@ -4,6 +4,7 @@ import { getSession } from "@/lib/session";
 import { Card } from "@/components/ui/Card";
 import { DashboardCharts } from "@/components/admin/DashboardCharts";
 import { getDailyCollectionTotals } from "@/lib/dashboardCharts";
+import { paymentTypeLabel } from "@/lib/validators";
 
 export default async function DoctorDashboardPage() {
   const session = await getSession();
@@ -48,7 +49,12 @@ export default async function DoctorDashboardPage() {
       showCharts && doctor
         ? db.paymentEntry.groupBy({
             by: ["doctorId", "paymentType"],
-            where: { organizationId, clinicId: doctor.clinicId, createdAt: todayRange },
+            where: {
+              organizationId,
+              clinicId: doctor.clinicId,
+              createdAt: todayRange,
+              paymentType: { in: ["CASH", "GPAY"] },
+            },
             _sum: { amount: true },
           })
         : Promise.resolve([]),
@@ -157,7 +163,7 @@ export default async function DoctorDashboardPage() {
                   </p>
                   {patient?.address && <p className="mt-1 text-slate-400">{patient.address}</p>}
                   <p className="mt-1 text-slate-500">
-                    {entry.paymentType === "CASH" ? "Cash" : "GPay"} · {entry.procedures.join(", ")}
+                    {paymentTypeLabel(entry.paymentType)} · {entry.procedures.join(", ")}
                   </p>
                   {entry.remark && <p className="mt-1 text-slate-400">{entry.remark}</p>}
                   <p className="mt-1 text-xs text-slate-400">{entry.createdAt.toLocaleTimeString()}</p>

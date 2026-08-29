@@ -92,6 +92,16 @@ export function EditEntryForm({ entry, clinics, doctors }: EditEntryFormProps) {
             />
             GPay
           </label>
+          <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+            <input
+              type="radio"
+              name="paymentType"
+              value="CREDIT"
+              checked={paymentType === "CREDIT"}
+              onChange={() => setPaymentType("CREDIT")}
+            />
+            Credit
+          </label>
         </div>
       </div>
 

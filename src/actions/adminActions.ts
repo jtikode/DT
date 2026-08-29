@@ -11,6 +11,7 @@ import {
   createDoctorSchema,
   renameDoctorSchema,
   createEmployeeSchema,
+  settleCreditEntrySchema,
 } from "@/lib/validators";
 import { parseSpreadsheet, findColumn } from "@/lib/csv";
 import type { ActionResult } from "@/actions/shared";
@@ -236,6 +237,33 @@ export async function toggleClinicChartsVisibility(id: string, showChartsToDocto
   });
   revalidatePath("/admin/clinics");
   revalidatePath("/doctor/dashboard");
+}
+
+// Only ADMIN can settle a pending credit entry — collectors can create and
+// view them (see createPaymentEntryForCollector / the Pending Payments
+// page) but never mark one received themselves. The paymentType: "CREDIT"
+// and creditSettledAt: null guards make this a no-op against an already
+// settled or non-credit row rather than an error, so a double-click can't
+// corrupt anything.
+export async function settleCreditEntry(id: string, settledType: string): Promise<void> {
+  const session = await assertOrgRole(["ADMIN"]);
+  const parsed = settleCreditEntrySchema.safeParse({ id, settledType });
+  if (!parsed.success) {
+    return;
+  }
+
+  await db.paymentEntry.updateMany({
+    where: {
+      id: parsed.data.id,
+      organizationId: session.organizationId,
+      paymentType: "CREDIT",
+      creditSettledAt: null,
+    },
+    data: { creditSettledAt: new Date(), creditSettledType: parsed.data.settledType },
+  });
+
+  revalidatePath("/admin/pending");
+  revalidatePath("/pending");
 }
 
 export async function createDoctor(_prevState: ActionResult | null, formData: FormData): Promise<ActionResult> {

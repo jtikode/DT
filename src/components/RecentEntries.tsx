@@ -1,4 +1,5 @@
 import { Card } from "@/components/ui/Card";
+import { paymentTypeLabel } from "@/lib/validators";
 
 interface RecentEntry {
   id: string;
@@ -30,7 +31,7 @@ export function RecentEntries({ entries }: { entries: RecentEntry[] }) {
                 </span>
               </div>
               <p className="mt-1 text-slate-500">
-                {entry.doctor.name} · {entry.paymentType === "CASH" ? "Cash" : "GPay"} ·{" "}
+                {entry.doctor.name} · {paymentTypeLabel(entry.paymentType)} ·{" "}
                 {entry.procedures.join(", ")}
               </p>
               {entry.remark && <p className="mt-1 text-slate-400">{entry.remark}</p>}

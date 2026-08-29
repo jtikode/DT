@@ -5,7 +5,7 @@ export interface PendingEntry {
   doctorId: string;
   patientName: string;
   phone?: string;
-  paymentType: "CASH" | "GPAY";
+  paymentType: "CASH" | "GPAY" | "CREDIT";
   procedures: string[];
   amount: number;
   remark?: string;

@@ -7,6 +7,7 @@ import { clsx } from "@/lib/clsx";
 const LINKS = [
   { href: "/entry", label: "New Entry" },
   { href: "/summary", label: "Daily Summary" },
+  { href: "/pending", label: "Pending Payments" },
 ];
 
 export function ClinicNav() {

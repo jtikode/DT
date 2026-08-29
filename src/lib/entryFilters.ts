@@ -21,7 +21,7 @@ export function buildPaymentEntryWhere(organizationId: string, filters: EntryFil
   return {
     organizationId,
     ...(filters.clinicId ? { clinicId: filters.clinicId } : {}),
-    ...(filters.paymentType === "CASH" || filters.paymentType === "GPAY"
+    ...(filters.paymentType === "CASH" || filters.paymentType === "GPAY" || filters.paymentType === "CREDIT"
       ? { paymentType: filters.paymentType }
       : {}),
     ...(gte || lte ? { createdAt: { gte, lte } } : {}),

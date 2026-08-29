@@ -20,6 +20,7 @@ const ROLE_PREFIX: Record<string, string> = {
   "/doctor": "DOCTOR",
   "/entry": "COLLECTOR",
   "/summary": "COLLECTOR",
+  "/pending": "COLLECTOR",
   "/api/patients": "COLLECTOR",
   "/api/entries": "COLLECTOR",
 };
@@ -56,6 +57,7 @@ export const config = {
     "/doctor/:path*",
     "/entry/:path*",
     "/summary/:path*",
+    "/pending/:path*",
     "/api/patients/:path*",
     "/api/entries/:path*",
   ],

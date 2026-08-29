@@ -7,6 +7,7 @@ import { clsx } from "@/lib/clsx";
 const LINKS = [
   { href: "/admin/dashboard", label: "Dashboard" },
   { href: "/admin/entries", label: "Entries" },
+  { href: "/admin/pending", label: "Pending Payments" },
   { href: "/admin/patients", label: "Patients" },
   { href: "/admin/clinics", label: "Clinics" },
   { href: "/admin/doctors", label: "Doctors" },

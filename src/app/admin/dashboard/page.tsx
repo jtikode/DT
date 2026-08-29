@@ -19,17 +19,17 @@ export default async function AdminDashboardPage() {
     }),
     db.paymentEntry.groupBy({
       by: ["clinicId", "paymentType"],
-      where: { organizationId, createdAt: todayRange },
+      where: { organizationId, createdAt: todayRange, paymentType: { in: ["CASH", "GPAY"] } },
       _sum: { amount: true },
     }),
     db.paymentEntry.groupBy({
       by: ["doctorId", "paymentType"],
-      where: { organizationId, createdAt: todayRange },
+      where: { organizationId, createdAt: todayRange, paymentType: { in: ["CASH", "GPAY"] } },
       _sum: { amount: true },
     }),
     db.paymentEntry.groupBy({
       by: ["paymentType"],
-      where: { organizationId, createdAt: todayRange },
+      where: { organizationId, createdAt: todayRange, paymentType: { in: ["CASH", "GPAY"] } },
       _sum: { amount: true },
     }),
     getDailyCollectionTotals(organizationId),

@@ -39,7 +39,22 @@ export const createEmployeeSchema = z
     }
   });
 
-export const PAYMENT_TYPES = ["CASH", "GPAY"] as const;
+// CREDIT = insurance/credit visit, nothing collected on the spot. Kept out
+// of every Cash/GPay collection total/chart (see entryFilters.ts and every
+// `groupBy` that sums by paymentType) until an admin settles it — see
+// SETTLEABLE_PAYMENT_TYPES below.
+export const PAYMENT_TYPES = ["CASH", "GPAY", "CREDIT"] as const;
+
+// What a pending CREDIT entry can actually be settled as — insurance always
+// pays out as real money, never as another credit.
+export const SETTLEABLE_PAYMENT_TYPES = ["CASH", "GPAY"] as const;
+
+export function paymentTypeLabel(type: string): string {
+  if (type === "CASH") return "Cash";
+  if (type === "GPAY") return "GPay";
+  if (type === "CREDIT") return "Credit";
+  return type;
+}
 
 export const paymentEntrySchema = z.object({
   clinicId: z.string().min(1, "Please select a clinic."),
@@ -53,6 +68,11 @@ export const paymentEntrySchema = z.object({
   // editing or deleting the original row.
   amount: z.coerce.number().refine((v) => v !== 0, "Amount cannot be zero."),
   remark: z.string().optional(),
+});
+
+export const settleCreditEntrySchema = z.object({
+  id: z.string().min(1),
+  settledType: z.enum(SETTLEABLE_PAYMENT_TYPES),
 });
 
 export const adminPaymentEntryUpdateSchema = paymentEntrySchema.extend({

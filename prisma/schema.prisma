@@ -24,6 +24,11 @@ enum Role {
 enum PaymentType {
   CASH
   GPAY
+  // Insurance/credit visit — nothing collected on the spot. Excluded from
+  // every Cash/GPay collection total/chart until an admin settles it (see
+  // creditSettledAt below); it only ever shows up in the Pending Payments
+  // list.
+  CREDIT
 }
 
 // A paying customer ("company") on the platform. Every row below except
@@ -165,6 +170,12 @@ model PaymentEntry {
   // a dropped connection resolve to "already saved" instead of duplicating
   // the entry.
   clientId       String?     @unique
+  // Only meaningful when paymentType = CREDIT. Null means still pending
+  // (shows in the Pending Payments list); set once an admin marks it
+  // received. Never folded back into Cash/GPay totals — purely a status
+  // record of how/when the outstanding amount was actually collected.
+  creditSettledAt   DateTime?
+  creditSettledType PaymentType?
 
   organization Organization @relation(fields: [organizationId], references: [id])
   clinic       Clinic       @relation(fields: [clinicId], references: [id])

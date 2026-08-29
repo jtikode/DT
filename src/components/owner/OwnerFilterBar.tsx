@@ -37,9 +37,10 @@ export function OwnerFilterBar({ values }: OwnerFilterBarProps) {
       <div>
         <label className="mb-1 block text-xs font-medium text-slate-500">Payment Type</label>
         <Select name="paymentType" defaultValue={values.paymentType ?? ""} className="min-h-11 text-sm">
-          <option value="">Both</option>
+          <option value="">All</option>
           <option value="CASH">Cash</option>
           <option value="GPAY">GPay</option>
+          <option value="CREDIT">Credit</option>
         </Select>
       </div>
 

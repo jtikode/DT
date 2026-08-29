@@ -22,7 +22,7 @@ export function ClinicEntryForm({ clinics, doctors }: ClinicEntryFormProps) {
   const router = useRouter();
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [submitting, setSubmitting] = useState(false);
-  const [paymentType, setPaymentType] = useState<"CASH" | "GPAY">("CASH");
+  const [paymentType, setPaymentType] = useState<"CASH" | "GPAY" | "CREDIT">("CASH");
   const [clinicId, setClinicId] = useState("");
   // Bumping this key remounts the whole form (clearing every field, incl.
   // PatientFields/ProcedureTags own internal state) after each successful,
@@ -156,7 +156,24 @@ export function ClinicEntryForm({ clinics, doctors }: ClinicEntryFormProps) {
             />
             GPay
           </label>
+          <label className="flex flex-1 items-center justify-center gap-2 rounded-xl border-2 border-slate-300 py-3 text-lg font-semibold has-[:checked]:border-amber-600 has-[:checked]:bg-amber-50 has-[:checked]:text-amber-700">
+            <input
+              type="radio"
+              name="paymentType"
+              value="CREDIT"
+              checked={paymentType === "CREDIT"}
+              onChange={() => setPaymentType("CREDIT")}
+              className="sr-only"
+            />
+            Credit
+          </label>
         </div>
+        {paymentType === "CREDIT" && (
+          <p className="mt-1 text-xs text-amber-700">
+            Insurance/credit visit — nothing collected yet. This will show under Pending Payments until an admin
+            marks it received.
+          </p>
+        )}
       </div>
 
       <div>

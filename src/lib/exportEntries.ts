@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { paymentTypeLabel } from "@/lib/validators";
 
 interface ExportableEntry {
   createdAt: Date;
@@ -22,7 +23,7 @@ export function buildEntriesWorkbookBuffer(entries: ExportableEntry[], includeCl
     Patient: entry.patientName,
     Phone: entry.phone ?? "",
     Procedure: entry.procedures.join(", "),
-    Type: entry.paymentType === "CASH" ? "Cash" : "GPay",
+    Type: paymentTypeLabel(entry.paymentType),
     Amount: Number(entry.amount),
     Remark: entry.remark ?? "",
     "Collected By": entry.collectedBy.name,

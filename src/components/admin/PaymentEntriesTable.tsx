@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { paymentTypeLabel } from "@/lib/validators";
 
 interface PaymentEntryRow {
   id: string;
@@ -50,7 +51,7 @@ export function PaymentEntriesTable({ entries, showClinic = true, showActions = 
               <td className="py-2 pr-4 text-slate-600">{entry.patientName}</td>
               <td className="py-2 pr-4 text-slate-600">{entry.phone ?? "—"}</td>
               <td className="py-2 pr-4 text-slate-600">{entry.procedures.join(", ")}</td>
-              <td className="py-2 pr-4 text-slate-600">{entry.paymentType === "CASH" ? "Cash" : "GPay"}</td>
+              <td className="py-2 pr-4 text-slate-600">{paymentTypeLabel(entry.paymentType)}</td>
               <td className={isCorrection ? "py-2 pr-4 font-semibold text-red-600" : "py-2 pr-4 text-slate-600"}>
                 {isCorrection ? "-" : ""}₹{Math.abs(amount).toLocaleString("en-IN")}
                 {isCorrection && <span className="ml-1 text-xs font-normal">(correction)</span>}
