@@ -185,6 +185,9 @@ export function ClinicEntryForm({ clinics, doctors }: ClinicEntryFormProps) {
         <label className="mb-1 block text-sm font-medium text-slate-700">Amount</label>
         <Input name="amount" type="number" inputMode="decimal" step="0.01" placeholder="e.g. 500" required />
         <p className="mt-1 text-xs text-slate-500">
+          Known patient seen free of charge? Enter 0 to still record the visit.
+        </p>
+        <p className="mt-1 text-xs text-slate-500">
           Made a mistake on a previous entry? Enter a negative amount here (e.g. -300) to cancel it out — it will
           show in red to the admin and clinic owner.
         </p>

@@ -61,7 +61,7 @@ export function PendingCreditList({ entries, canSettle }: { entries: PendingCred
                   type="submit"
                   className="rounded-lg border-2 border-teal-600 px-3 py-2 text-sm font-semibold text-teal-700 hover:bg-teal-50"
                 >
-                  Mark Received — GPay
+                  Mark Received — GPay/Cheque
                 </button>
               </form>
             </div>

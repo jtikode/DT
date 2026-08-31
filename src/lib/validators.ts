@@ -65,8 +65,9 @@ export const paymentEntrySchema = z.object({
   procedures: z.array(z.enum(PROCEDURE_TAGS)).min(1, "Select at least one procedure."),
   // Negative amounts are allowed on purpose — a collector reverses a
   // mistaken entry by submitting the same amount negated, rather than
-  // editing or deleting the original row.
-  amount: z.coerce.number().refine((v) => v !== 0, "Amount cannot be zero."),
+  // editing or deleting the original row. Zero is allowed too, for a known
+  // patient seen free of charge — the visit still gets a record.
+  amount: z.coerce.number(),
   remark: z.string().optional(),
 });
 
