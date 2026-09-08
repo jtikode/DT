@@ -1,11 +1,10 @@
-import { startOfDay, endOfDay } from "date-fns";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { Card } from "@/components/ui/Card";
+import { getISTDayRange } from "@/lib/dateTime";
 
 export default async function OwnerDashboardPage() {
   const session = await getSession();
-  const today = new Date();
 
   // If a CLINIC_OWNER account somehow has no clinic assigned, show zeros
   // rather than falling through to an unfiltered (all-clinics) query.
@@ -15,7 +14,7 @@ export default async function OwnerDashboardPage() {
         where: {
           organizationId: session.organizationId,
           clinicId: session.clinicId,
-          createdAt: { gte: startOfDay(today), lte: endOfDay(today) },
+          createdAt: getISTDayRange(),
         },
         _sum: { amount: true },
       })

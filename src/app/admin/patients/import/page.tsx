@@ -4,6 +4,7 @@ import { getSession } from "@/lib/session";
 import { Card } from "@/components/ui/Card";
 import { FileImportForm } from "@/components/admin/FileImportForm";
 import { importPatients } from "@/actions/adminActions";
+import { formatDateTime } from "@/lib/dateTime";
 
 export default async function AdminPatientsImportPage() {
   const session = await getSession();
@@ -54,7 +55,7 @@ export default async function AdminPatientsImportPage() {
           <tbody>
             {batches.map((b) => (
               <tr key={b.id} className="border-b border-slate-100">
-                <td className="py-2 pr-4 text-slate-600">{b.createdAt.toLocaleString()}</td>
+                <td className="py-2 pr-4 text-slate-600">{formatDateTime(b.createdAt)}</td>
                 <td className="py-2 pr-4 text-slate-600">{b.fileName}</td>
                 <td className="py-2 pr-4 text-slate-600">{b.rowCount}</td>
                 <td className="py-2 pr-4 text-slate-600">{b.uploadedBy.name}</td>

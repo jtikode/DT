@@ -1,19 +1,18 @@
-import { startOfDay, endOfDay } from "date-fns";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { Card } from "@/components/ui/Card";
+import { getISTDayRange } from "@/lib/dateTime";
 
 export default async function SummaryPage() {
   const session = await getSession();
   const userId = session.userId as string;
-  const today = new Date();
 
   const totals = await db.paymentEntry.groupBy({
     by: ["paymentType"],
     where: {
       organizationId: session.organizationId,
       collectedById: userId,
-      createdAt: { gte: startOfDay(today), lte: endOfDay(today) },
+      createdAt: getISTDayRange(),
     },
     _sum: { amount: true },
   });

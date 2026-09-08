@@ -1,16 +1,15 @@
-import { startOfDay, endOfDay } from "date-fns";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { Card } from "@/components/ui/Card";
 import { ClinicEntryForm } from "@/components/ClinicEntryForm";
 import { LiveClock } from "@/components/LiveClock";
 import { RecentEntries } from "@/components/RecentEntries";
+import { getISTDayRange } from "@/lib/dateTime";
 
 export default async function EntryPage() {
   const session = await getSession();
   const organizationId = session.organizationId as string;
-  const today = new Date();
-  const todayRange = { gte: startOfDay(today), lte: endOfDay(today) };
+  const todayRange = getISTDayRange();
 
   const [clinics, doctors, todaysEntries, clinicTypeTotals, doctorTypeTotals] = await Promise.all([
     db.clinic.findMany({

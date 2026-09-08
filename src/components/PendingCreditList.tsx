@@ -1,5 +1,6 @@
 import { Card } from "@/components/ui/Card";
 import { settleCreditEntry } from "@/actions/adminActions";
+import { formatDateTime } from "@/lib/dateTime";
 
 interface PendingCreditEntry {
   id: string;
@@ -44,7 +45,7 @@ export function PendingCreditList({ entries, canSettle }: { entries: PendingCred
           </p>
           {entry.remark && <p className="mt-1 text-sm text-slate-400">{entry.remark}</p>}
           <p className="mt-1 text-xs text-slate-400">
-            Logged by {entry.collectedBy.name} · {entry.createdAt.toLocaleString()}
+            Logged by {entry.collectedBy.name} · {formatDateTime(entry.createdAt)}
           </p>
           {canSettle && (
             <div className="mt-3 flex gap-2 border-t border-slate-100 pt-3">

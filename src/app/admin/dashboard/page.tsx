@@ -1,15 +1,14 @@
-import { startOfDay, endOfDay } from "date-fns";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { Card } from "@/components/ui/Card";
 import { DashboardCharts } from "@/components/admin/DashboardCharts";
 import { getDailyCollectionTotals } from "@/lib/dashboardCharts";
+import { getISTDayRange } from "@/lib/dateTime";
 
 export default async function AdminDashboardPage() {
   const session = await getSession();
   const organizationId = session.organizationId as string;
-  const today = new Date();
-  const todayRange = { gte: startOfDay(today), lte: endOfDay(today) };
+  const todayRange = getISTDayRange();
 
   const [clinics, clinicTypeTotals, doctorTypeTotals, typeTotals, dailyTotals] = await Promise.all([
     db.clinic.findMany({

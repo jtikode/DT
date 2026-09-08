@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { paymentTypeLabel } from "@/lib/validators";
+import { formatDateTime } from "@/lib/dateTime";
 
 interface PaymentEntryRow {
   id: string;
@@ -45,7 +46,7 @@ export function PaymentEntriesTable({ entries, showClinic = true, showActions = 
           const isCorrection = amount < 0;
           return (
             <tr key={entry.id} className="border-b border-slate-100">
-              <td className="py-2 pr-4 text-slate-600">{entry.createdAt.toLocaleString()}</td>
+              <td className="py-2 pr-4 text-slate-600">{formatDateTime(entry.createdAt)}</td>
               {showClinic && <td className="py-2 pr-4 text-slate-600">{entry.clinic.name}</td>}
               <td className="py-2 pr-4 text-slate-600">{entry.doctor.name}</td>
               <td className="py-2 pr-4 text-slate-600">{entry.patientName}</td>

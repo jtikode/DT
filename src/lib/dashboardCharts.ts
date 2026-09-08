@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getISTDayRange } from "@/lib/dateTime";
 
 export interface DailyTotal {
   day: string;
@@ -11,26 +12,30 @@ export interface DailyTotal {
  * Day-wise Cash/GPay totals for the trailing `days` days (including today),
  * with every day present even if it had zero entries — recharts needs a
  * contiguous x-axis, not just the days that happened to have data.
+ *
+ * Both the window boundary and the per-row day bucketing must be computed
+ * in IST explicitly — the server process's own timezone isn't guaranteed
+ * to be IST (Hostinger defaults to UTC), and Postgres's date_trunc('day', ...)
+ * likewise truncates in its own session timezone unless told otherwise.
  */
 export async function getDailyCollectionTotals(
   organizationId: string,
   days = 14,
   clinicId?: string,
 ): Promise<DailyTotal[]> {
-  const since = new Date();
-  since.setDate(since.getDate() - (days - 1));
-  since.setHours(0, 0, 0, 0);
+  const { gte: todayStart } = getISTDayRange();
+  const since = new Date(todayStart.getTime() - (days - 1) * 24 * 60 * 60 * 1000);
 
   const rows = clinicId
     ? await db.$queryRaw<Array<{ day: Date; paymentType: string; total: string }>>`
-        SELECT date_trunc('day', "createdAt") as day, "paymentType", SUM(amount)::text as total
+        SELECT date_trunc('day', "createdAt" AT TIME ZONE 'Asia/Kolkata') as day, "paymentType", SUM(amount)::text as total
         FROM "PaymentEntry"
         WHERE "organizationId" = ${organizationId} AND "clinicId" = ${clinicId} AND "createdAt" >= ${since}
         GROUP BY day, "paymentType"
         ORDER BY day ASC
       `
     : await db.$queryRaw<Array<{ day: Date; paymentType: string; total: string }>>`
-        SELECT date_trunc('day', "createdAt") as day, "paymentType", SUM(amount)::text as total
+        SELECT date_trunc('day', "createdAt" AT TIME ZONE 'Asia/Kolkata') as day, "paymentType", SUM(amount)::text as total
         FROM "PaymentEntry"
         WHERE "organizationId" = ${organizationId} AND "createdAt" >= ${since}
         GROUP BY day, "paymentType"
@@ -39,9 +44,8 @@ export async function getDailyCollectionTotals(
 
   const map = new Map<string, { cash: number; gpay: number }>();
   for (let i = 0; i < days; i++) {
-    const d = new Date(since);
-    d.setDate(d.getDate() + i);
-    map.set(d.toISOString().slice(0, 10), { cash: 0, gpay: 0 });
+    const d = new Date(since.getTime() + i * 24 * 60 * 60 * 1000);
+    map.set(d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }), { cash: 0, gpay: 0 });
   }
   for (const row of rows) {
     const key = row.day.toISOString().slice(0, 10);

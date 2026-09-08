@@ -1,5 +1,6 @@
 import { Card } from "@/components/ui/Card";
 import { paymentTypeLabel } from "@/lib/validators";
+import { formatDateTime } from "@/lib/dateTime";
 
 interface RecentEntry {
   id: string;
@@ -36,7 +37,7 @@ export function RecentEntries({ entries }: { entries: RecentEntry[] }) {
               </p>
               {entry.remark && <p className="mt-1 text-slate-400">{entry.remark}</p>}
               <p className="mt-1 text-xs text-slate-400">
-                {entry.collectedBy.name} · {entry.createdAt.toLocaleString()}
+                {entry.collectedBy.name} · {formatDateTime(entry.createdAt)}
               </p>
             </div>
           );

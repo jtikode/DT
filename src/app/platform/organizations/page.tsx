@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { Card } from "@/components/ui/Card";
 import { OrganizationForm } from "@/components/platform/OrganizationForm";
 import { toggleOrganizationActive } from "@/actions/platformActions";
+import { formatDate } from "@/lib/dateTime";
 
 export default async function PlatformOrganizationsPage() {
   const organizations = await db.organization.findMany({
@@ -44,7 +45,7 @@ export default async function PlatformOrganizationsPage() {
                 <td className="py-2 pr-4 text-slate-600">{org._count.clinics}</td>
                 <td className="py-2 pr-4 text-slate-600">{org._count.users}</td>
                 <td className="py-2 pr-4 text-slate-600">{org._count.paymentEntries}</td>
-                <td className="py-2 pr-4 text-slate-600">{org.createdAt.toLocaleDateString()}</td>
+                <td className="py-2 pr-4 text-slate-600">{formatDate(org.createdAt)}</td>
                 <td className="py-2 pr-4">
                   <span
                     className={

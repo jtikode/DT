@@ -1,17 +1,16 @@
-import { startOfDay, endOfDay } from "date-fns";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { Card } from "@/components/ui/Card";
 import { DashboardCharts } from "@/components/admin/DashboardCharts";
 import { getDailyCollectionTotals } from "@/lib/dashboardCharts";
 import { paymentTypeLabel } from "@/lib/validators";
+import { getISTDayRange, formatTime } from "@/lib/dateTime";
 
 export default async function DoctorDashboardPage() {
   const session = await getSession();
   const organizationId = session.organizationId as string;
   const doctorId = session.doctorId;
-  const today = new Date();
-  const todayRange = { gte: startOfDay(today), lte: endOfDay(today) };
+  const todayRange = getISTDayRange();
 
   if (!doctorId) {
     return <p className="text-center text-slate-400">No doctor profile linked to this account.</p>;
@@ -166,7 +165,7 @@ export default async function DoctorDashboardPage() {
                     {paymentTypeLabel(entry.paymentType)} · {entry.procedures.join(", ")}
                   </p>
                   {entry.remark && <p className="mt-1 text-slate-400">{entry.remark}</p>}
-                  <p className="mt-1 text-xs text-slate-400">{entry.createdAt.toLocaleTimeString()}</p>
+                  <p className="mt-1 text-xs text-slate-400">{formatTime(entry.createdAt)}</p>
                 </div>
               );
             })}

@@ -1,5 +1,6 @@
 import * as XLSX from "xlsx";
 import { paymentTypeLabel } from "@/lib/validators";
+import { formatDateTime } from "@/lib/dateTime";
 
 interface ExportableEntry {
   createdAt: Date;
@@ -17,7 +18,7 @@ interface ExportableEntry {
 /** Shared by the super-admin and clinic-owner export routes so the sheet layout stays identical. */
 export function buildEntriesWorkbookBuffer(entries: ExportableEntry[], includeClinicColumn: boolean) {
   const rows = entries.map((entry) => ({
-    Date: entry.createdAt.toLocaleString(),
+    Date: formatDateTime(entry.createdAt),
     ...(includeClinicColumn ? { Clinic: entry.clinic.name } : {}),
     Doctor: entry.doctor.name,
     Patient: entry.patientName,
