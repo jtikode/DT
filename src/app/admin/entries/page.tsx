@@ -3,6 +3,7 @@ import { getSession } from "@/lib/session";
 import { Card } from "@/components/ui/Card";
 import { ClinicFilterBar } from "@/components/admin/ClinicFilterBar";
 import { PaymentEntriesTable } from "@/components/admin/PaymentEntriesTable";
+import { EntryTotals } from "@/components/admin/EntryTotals";
 import { buildPaymentEntryWhere } from "@/lib/entryFilters";
 
 export default async function AdminEntriesPage({
@@ -29,6 +30,8 @@ export default async function AdminEntriesPage({
       <Card>
         <ClinicFilterBar clinics={clinics.map((c) => ({ id: c.id, label: c.name }))} values={params} />
       </Card>
+
+      <EntryTotals entries={entries} />
 
       <Card className="overflow-x-auto">
         <h2 className="mb-4 text-lg font-bold text-slate-900">

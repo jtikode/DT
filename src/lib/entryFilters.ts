@@ -1,4 +1,5 @@
 import type { Prisma } from "@/generated/prisma/client";
+import { getISTDateRange } from "@/lib/dateTime";
 
 export interface EntryFilters {
   from?: string;
@@ -15,8 +16,7 @@ export interface EntryFilters {
  * from a client-controlled query param.
  */
 export function buildPaymentEntryWhere(organizationId: string, filters: EntryFilters): Prisma.PaymentEntryWhereInput {
-  const gte = filters.from ? new Date(filters.from) : undefined;
-  const lte = filters.to ? new Date(`${filters.to}T23:59:59.999`) : undefined;
+  const { gte, lte } = getISTDateRange(filters.from, filters.to);
 
   return {
     organizationId,

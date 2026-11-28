@@ -32,3 +32,14 @@ export function getISTDayRange(date: Date = new Date()): { gte: Date; lte: Date 
     lte: new Date(`${istDateStr}T23:59:59.999+05:30`),
   };
 }
+
+/**
+ * Bounds for a user-picked "from"/"to" date range (YYYY-MM-DD from a date
+ * input), read as whole IST days. Either side may be omitted.
+ */
+export function getISTDateRange(from?: string, to?: string): { gte?: Date; lte?: Date } {
+  return {
+    gte: from ? new Date(`${from}T00:00:00.000+05:30`) : undefined,
+    lte: to ? new Date(`${to}T23:59:59.999+05:30`) : undefined,
+  };
+}
