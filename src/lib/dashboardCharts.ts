@@ -28,14 +28,14 @@ export async function getDailyCollectionTotals(
 
   const rows = clinicId
     ? await db.$queryRaw<Array<{ day: Date; paymentType: string; total: string }>>`
-        SELECT date_trunc('day', "createdAt" AT TIME ZONE 'Asia/Kolkata') as day, "paymentType", SUM(amount)::text as total
+        SELECT date_trunc('day', ("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata') as day, "paymentType", SUM(amount)::text as total
         FROM "PaymentEntry"
         WHERE "organizationId" = ${organizationId} AND "clinicId" = ${clinicId} AND "createdAt" >= ${since}
         GROUP BY day, "paymentType"
         ORDER BY day ASC
       `
     : await db.$queryRaw<Array<{ day: Date; paymentType: string; total: string }>>`
-        SELECT date_trunc('day', "createdAt" AT TIME ZONE 'Asia/Kolkata') as day, "paymentType", SUM(amount)::text as total
+        SELECT date_trunc('day', ("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata') as day, "paymentType", SUM(amount)::text as total
         FROM "PaymentEntry"
         WHERE "organizationId" = ${organizationId} AND "createdAt" >= ${since}
         GROUP BY day, "paymentType"
